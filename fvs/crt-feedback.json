@@ -1,0 +1,840 @@
+{
+  "version": 8,
+  "id": "crt-feedback",
+  "name": "CRT FEEDBACK / analog video loop",
+  "kind": "field-instrument",
+  "provenance": "homage",
+  "after": "studio.kono (Day 46/70 & 61/70), bileam tschepe / elekktronaut (Descending Feedback #68), Crystal Jow / IIHQ (Painterly Feedback #197)",
+  "reference": "docs/references/works/studio-kono-feedback/",
+  "license": "original feedback shaders and values; reuses projects/ntscrt-web/ via vendor/ntscrt/ntscrt-core.js",
+  "ntscrt": {
+    "source": "projects/ntscrt-web/src/",
+    "module": "vendor/ntscrt/ntscrt-core.js",
+    "sync": "node vendor/ntscrt/sync.mjs",
+    "defaultPreset": "Used VHS"
+  },
+  "palette": {
+    "name": "analog-prism",
+    "ground": "#000000",
+    "defaultRamp": "prism",
+    "defaultMap": "luma",
+    "ramps": {
+      "prism": [
+        [
+          0.0,
+          "#050b0a"
+        ],
+        [
+          0.14,
+          "#5a3a0e"
+        ],
+        [
+          0.28,
+          "#9a682d"
+        ],
+        [
+          0.42,
+          "#8d7a7d"
+        ],
+        [
+          0.56,
+          "#8696d7"
+        ],
+        [
+          0.7,
+          "#84a6f3"
+        ],
+        [
+          0.85,
+          "#6ad1f8"
+        ],
+        [
+          1.0,
+          "#c8f4ff"
+        ]
+      ],
+      "solar-coral": [
+        [
+          0.0,
+          "#1e0608"
+        ],
+        [
+          0.18,
+          "#6a1b1a"
+        ],
+        [
+          0.36,
+          "#c25672"
+        ],
+        [
+          0.54,
+          "#da654e"
+        ],
+        [
+          0.72,
+          "#f87568"
+        ],
+        [
+          0.88,
+          "#f99558"
+        ],
+        [
+          1.0,
+          "#ffd4c4"
+        ]
+      ],
+      "acid-magenta": [
+        [
+          0.0,
+          "#16081a"
+        ],
+        [
+          0.18,
+          "#295f4a"
+        ],
+        [
+          0.34,
+          "#37687e"
+        ],
+        [
+          0.52,
+          "#a23d6f"
+        ],
+        [
+          0.72,
+          "#e04892"
+        ],
+        [
+          0.88,
+          "#d8cf62"
+        ],
+        [
+          1.0,
+          "#fff2ea"
+        ]
+      ],
+      "violet-bloom": [
+        [
+          0.0,
+          "#141029"
+        ],
+        [
+          0.18,
+          "#43267a"
+        ],
+        [
+          0.36,
+          "#6d3f8a"
+        ],
+        [
+          0.54,
+          "#964175"
+        ],
+        [
+          0.72,
+          "#c86cb8"
+        ],
+        [
+          0.88,
+          "#f2a6c8"
+        ],
+        [
+          1.0,
+          "#fff0e6"
+        ]
+      ],
+      "cobalt-ice": [
+        [
+          0.0,
+          "#060119"
+        ],
+        [
+          0.18,
+          "#0e0a3b"
+        ],
+        [
+          0.36,
+          "#291f95"
+        ],
+        [
+          0.54,
+          "#333ab0"
+        ],
+        [
+          0.72,
+          "#2ca4ea"
+        ],
+        [
+          0.88,
+          "#33d4e8"
+        ],
+        [
+          1.0,
+          "#b2f6ff"
+        ]
+      ],
+      "crt-confetti": [
+        [
+          0.0,
+          "#0b0c0f"
+        ],
+        [
+          0.18,
+          "#282268"
+        ],
+        [
+          0.34,
+          "#2b8369"
+        ],
+        [
+          0.52,
+          "#366db7"
+        ],
+        [
+          0.7,
+          "#b76740"
+        ],
+        [
+          0.86,
+          "#e09aa8"
+        ],
+        [
+          1.0,
+          "#f5f3ec"
+        ]
+      ],
+      "emerald-prism": [
+        [
+          0.0,
+          "#03070b"
+        ],
+        [
+          0.18,
+          "#0c3a24"
+        ],
+        [
+          0.34,
+          "#1da18c"
+        ],
+        [
+          0.52,
+          "#28446c"
+        ],
+        [
+          0.7,
+          "#8c98c8"
+        ],
+        [
+          0.86,
+          "#37c4d0"
+        ],
+        [
+          1.0,
+          "#a6f4ec"
+        ]
+      ]
+    }
+  },
+  "feedback": {
+    "decay": 0.94,
+    "zoom": 1.006,
+    "rotate": 0.0015,
+    "offsetX": 0.0,
+    "offsetY": -0.002,
+    "blendMode": "max",
+    "crossMix": 0.22,
+    "blend": 0.88,
+    "threshold": 0.004,
+    "chromaShift": 0.003,
+    "slopeStrength": 0.012,
+    "slopeStep": 4.0,
+    "noiseWarp": 0.006,
+    "noiseFreq": 4.5,
+    "scatter": 0.003,
+    "stages": 1
+  },
+  "post": {
+    "contrast": 1.15,
+    "gamma": 1.0,
+    "sharpen": 0.35,
+    "border": 0.0,
+    "quantize": false,
+    "scanlines": 0.0,
+    "scanCount": 110,
+    "scanMode": "horizontal",
+    "scanWave": 0.0,
+    "slitMode": "off",
+    "slitMix": 0.75,
+    "slitSlices": 48
+  },
+  "source": {
+    "type": "procedural",
+    "mode": "waves",
+    "waveFreqX": 3.4,
+    "waveFreqY": 2.3,
+    "waveSpeed": 0.45,
+    "waveGain": 0.58,
+    "interferenceFreq": 11.0,
+    "interferenceGain": 0.42,
+    "streakLength": 0.35,
+    "streakGain": 0.54,
+    "stripY": 0.88,
+    "stripHeight": 0.058,
+    "stripFreq": 9.0,
+    "stripSpeed": 0.32,
+    "noiseGain": 0.14,
+    "noiseScale": 1.0,
+    "mediaMix": 0.65,
+    "mediaMode": "mix",
+    "maxMediaSlots": 4,
+    "clipLoopSec": 5.0,
+    "webcamSlot": 3
+  },
+  "controls": {
+    "feedbackDecay": [
+      0.5,
+      0.995,
+      0.005
+    ],
+    "feedbackZoom": [
+      0.95,
+      1.05,
+      0.001
+    ],
+    "feedbackRotate": [
+      -0.01,
+      0.01,
+      0.0005
+    ],
+    "driftY": [
+      -0.012,
+      0.012,
+      0.0005
+    ],
+    "chromaShift": [
+      0.0,
+      0.016,
+      0.0005
+    ],
+    "slopeStrength": [
+      0.0,
+      0.04,
+      0.001
+    ],
+    "noiseWarp": [
+      0.0,
+      0.03,
+      0.001
+    ],
+    "scatter": [
+      0.0,
+      0.016,
+      0.0005
+    ],
+    "crossMix": [
+      0.05,
+      0.8,
+      0.01
+    ],
+    "waveGain": [
+      0.0,
+      1.0,
+      0.01
+    ],
+    "streakGain": [
+      0.0,
+      1.0,
+      0.01
+    ],
+    "noiseGain": [
+      0.0,
+      0.5,
+      0.01
+    ],
+    "contrast": [
+      0.6,
+      2.2,
+      0.02
+    ],
+    "gamma": [
+      0.5,
+      2.0,
+      0.02
+    ],
+    "sharpen": [
+      0.0,
+      1.5,
+      0.02
+    ],
+    "border": [
+      0.0,
+      0.22,
+      0.01
+    ],
+    "animSpeed": [
+      0.25,
+      4.0,
+      0.05
+    ],
+    "postScanlines": [
+      0.0,
+      1.0,
+      0.02
+    ],
+    "scanCount": [
+      24,
+      320,
+      4
+    ],
+    "scanWave": [
+      0.0,
+      1.0,
+      0.02
+    ],
+    "mediaMix": [
+      0.0,
+      1.0,
+      0.01
+    ],
+    "clipLoopSec": [
+      2.0,
+      16.0,
+      0.5
+    ],
+    "slitMix": [
+      0.0,
+      1.0,
+      0.02
+    ],
+    "slitSlices": [
+      8,
+      160,
+      4
+    ]
+  },
+  "playThrough": {
+    "duration": 20.0,
+    "speed": {
+      "min": 0.25,
+      "max": 4.0,
+      "step": 0.05,
+      "default": 1.0
+    },
+    "key": "feedbackDecay",
+    "keys": [
+      [
+        0.0,
+        0.85
+      ],
+      [
+        3.0,
+        0.92
+      ],
+      [
+        6.0,
+        0.96
+      ],
+      [
+        10.0,
+        0.985
+      ],
+      [
+        14.0,
+        0.95
+      ],
+      [
+        17.0,
+        0.89
+      ],
+      [
+        20.0,
+        0.85
+      ]
+    ]
+  },
+  "presets": [
+    {
+      "id": "prism-sand",
+      "label": "prism sand",
+      "sourceMode": "strip",
+      "blendMode": "max",
+      "ramp": "prism",
+      "rampMode": "luma",
+      "ntscrtPreset": "Used VHS",
+      "ntscrtOverrides": {
+        "sampleWidth": "320",
+        "filter": "smooth",
+        "chromaBleed": 0.72,
+        "ntscNoise": 0.36,
+        "tracking": 0.22,
+        "headSwitch": 0.14,
+        "jitter": 0.34,
+        "wear": 0.24,
+        "sharpness": 0.65,
+        "roll": 0.0,
+        "tearing": 0.08,
+        "syncBend": 0.12,
+        "snow": 0.04,
+        "scanlines": 0.92,
+        "mask": 0.36,
+        "halation": 0.45,
+        "curvature": 0.16,
+        "vignette": 0.2
+      },
+      "feedbackDecay": 0.991,
+      "feedbackZoom": 1.0,
+      "feedbackRotate": 0.0,
+      "driftY": -0.0085,
+      "chromaShift": 0.002,
+      "slopeStrength": 0.018,
+      "noiseWarp": 0.007,
+      "scatter": 0.0055,
+      "crossMix": 0.26,
+      "waveGain": 0.96,
+      "streakGain": 0.0,
+      "noiseGain": 0.22,
+      "contrast": 1.18,
+      "gamma": 1.12,
+      "sharpen": 0.65,
+      "border": 0.0,
+      "postScanlines": 0.55,
+      "scanCount": 120,
+      "scanMode": "horizontal",
+      "scanWave": 0.35,
+      "quantize": false
+    },
+    {
+      "id": "solar-coral",
+      "label": "solar coral",
+      "sourceMode": "both",
+      "blendMode": "cross",
+      "ramp": "solar-coral",
+      "rampMode": "luma",
+      "ntscrtPreset": "Used VHS",
+      "feedbackDecay": 0.972,
+      "feedbackZoom": 1.004,
+      "feedbackRotate": 0.001,
+      "driftY": -0.0025,
+      "chromaShift": 0.0035,
+      "slopeStrength": 0.018,
+      "noiseWarp": 0.012,
+      "scatter": 0.0035,
+      "crossMix": 0.34,
+      "waveGain": 0.85,
+      "streakGain": 0.52,
+      "noiseGain": 0.16,
+      "contrast": 1.38,
+      "gamma": 1.24,
+      "sharpen": 0.45,
+      "border": 0.0,
+      "postScanlines": 0.48,
+      "scanCount": 96,
+      "scanMode": "horizontal",
+      "scanWave": 0.25,
+      "quantize": false
+    },
+    {
+      "id": "acid-magenta",
+      "label": "acid magenta",
+      "sourceMode": "waves",
+      "blendMode": "max",
+      "ramp": "acid-magenta",
+      "rampMode": "rgb",
+      "ntscrtPreset": "Moldy Rental Tape",
+      "feedbackDecay": 0.945,
+      "feedbackZoom": 1.008,
+      "feedbackRotate": 0.0025,
+      "driftY": -0.001,
+      "chromaShift": 0.0055,
+      "slopeStrength": 0.016,
+      "noiseWarp": 0.014,
+      "scatter": 0.007,
+      "crossMix": 0.28,
+      "waveGain": 0.72,
+      "streakGain": 0.45,
+      "noiseGain": 0.24,
+      "contrast": 1.32,
+      "gamma": 1.14,
+      "sharpen": 0.55,
+      "border": 0.0,
+      "postScanlines": 0.35,
+      "scanCount": 110,
+      "scanMode": "horizontal",
+      "scanWave": 0.42,
+      "quantize": false
+    },
+    {
+      "id": "violet-bloom",
+      "label": "violet bloom",
+      "sourceMode": "waves",
+      "blendMode": "max",
+      "ramp": "violet-bloom",
+      "rampMode": "luma",
+      "ntscrtPreset": "Clean CRT",
+      "feedbackDecay": 0.955,
+      "feedbackZoom": 1.016,
+      "feedbackRotate": 0.002,
+      "driftY": 0.0,
+      "chromaShift": 0.004,
+      "slopeStrength": 0.014,
+      "noiseWarp": 0.01,
+      "scatter": 0.006,
+      "crossMix": 0.25,
+      "waveGain": 0.78,
+      "streakGain": 0.58,
+      "noiseGain": 0.18,
+      "contrast": 1.28,
+      "gamma": 1.16,
+      "sharpen": 0.65,
+      "border": 0.0,
+      "postScanlines": 0.45,
+      "scanCount": 88,
+      "scanMode": "grid",
+      "scanWave": 0.32,
+      "quantize": false
+    },
+    {
+      "id": "cobalt-ice",
+      "label": "cobalt ice",
+      "sourceMode": "strip",
+      "blendMode": "max",
+      "ramp": "cobalt-ice",
+      "rampMode": "luma",
+      "ntscrtPreset": "Used VHS",
+      "feedbackDecay": 0.99,
+      "feedbackZoom": 1.0,
+      "feedbackRotate": 0.0,
+      "driftY": -0.0075,
+      "chromaShift": 0.002,
+      "slopeStrength": 0.018,
+      "noiseWarp": 0.008,
+      "scatter": 0.0045,
+      "crossMix": 0.26,
+      "waveGain": 0.95,
+      "streakGain": 0.0,
+      "noiseGain": 0.18,
+      "contrast": 1.26,
+      "gamma": 1.08,
+      "sharpen": 0.62,
+      "border": 0.0,
+      "postScanlines": 0.42,
+      "scanCount": 120,
+      "scanMode": "horizontal",
+      "scanWave": 0.48,
+      "quantize": false
+    },
+    {
+      "id": "crt-confetti",
+      "label": "crt confetti",
+      "sourceMode": "both",
+      "blendMode": "max",
+      "ramp": "crt-confetti",
+      "rampMode": "rgb",
+      "ntscrtPreset": "Glitchy Broadcast",
+      "feedbackDecay": 0.96,
+      "feedbackZoom": 1.005,
+      "feedbackRotate": -0.001,
+      "driftY": -0.002,
+      "chromaShift": 0.006,
+      "slopeStrength": 0.02,
+      "noiseWarp": 0.011,
+      "scatter": 0.008,
+      "crossMix": 0.25,
+      "waveGain": 0.8,
+      "streakGain": 0.5,
+      "noiseGain": 0.26,
+      "contrast": 1.35,
+      "gamma": 1.15,
+      "sharpen": 0.72,
+      "border": 0.0,
+      "postScanlines": 0.55,
+      "scanCount": 84,
+      "scanMode": "vertical",
+      "scanWave": 0.45,
+      "quantize": false
+    },
+    {
+      "id": "emerald-prism",
+      "label": "emerald prism",
+      "sourceMode": "strip",
+      "blendMode": "max",
+      "ramp": "emerald-prism",
+      "rampMode": "luma",
+      "ntscrtPreset": "Clean CRT",
+      "feedbackDecay": 0.988,
+      "feedbackZoom": 1.003,
+      "feedbackRotate": 0.0005,
+      "driftY": -0.006,
+      "chromaShift": 0.0025,
+      "slopeStrength": 0.015,
+      "noiseWarp": 0.007,
+      "scatter": 0.005,
+      "crossMix": 0.24,
+      "waveGain": 0.92,
+      "streakGain": 0.0,
+      "noiseGain": 0.16,
+      "contrast": 1.24,
+      "gamma": 1.1,
+      "sharpen": 0.65,
+      "border": 0.05,
+      "postScanlines": 0.52,
+      "scanCount": 76,
+      "scanMode": "grid",
+      "scanWave": 0.36,
+      "quantize": true
+    }
+  ],
+  "pointerModes": [
+    {
+      "id": "perturb",
+      "label": "perturb"
+    },
+    {
+      "id": "inject",
+      "label": "inject signal"
+    }
+  ],
+  "pointer": {
+    "perturb": {
+      "radius": 0.18,
+      "strength": 0.65,
+      "decay": 3.0
+    },
+    "inject": {
+      "radius": 0.1,
+      "strength": 1.15,
+      "decay": 1.5
+    }
+  },
+  "webcamSequence": {
+    "durationSec": 60,
+    "presets": [
+      "cam-prism-tape",
+      "cam-acid-slit",
+      "cam-violet-echo"
+    ]
+  },
+  "webcamPresets": [
+    {
+      "id": "cam-prism-tape",
+      "label": "cam 1 \u00b7 prism tape",
+      "sourceMode": "waves",
+      "blendMode": "cross",
+      "mediaMode": "replace",
+      "mediaMix": 0.92,
+      "ramp": "prism",
+      "rampMode": "luma",
+      "slitMode": "off",
+      "slitMix": 0.0,
+      "slitSlices": 48,
+      "ntscrtPreset": "Used VHS",
+      "ntscrtOverrides": {
+        "sampleWidth": "320",
+        "filter": "smooth",
+        "chromaBleed": 0.68,
+        "ntscNoise": 0.3,
+        "tracking": 0.18,
+        "headSwitch": 0.1,
+        "jitter": 0.28,
+        "wear": 0.2,
+        "sharpness": 0.6,
+        "scanlines": 0.85,
+        "mask": 0.32,
+        "halation": 0.42,
+        "curvature": 0.18,
+        "vignette": 0.2
+      },
+      "feedbackDecay": 0.93,
+      "feedbackZoom": 1.004,
+      "feedbackRotate": 0.0005,
+      "driftY": -0.002,
+      "chromaShift": 0.003,
+      "slopeStrength": 0.012,
+      "noiseWarp": 0.006,
+      "scatter": 0.0035,
+      "crossMix": 0.48,
+      "waveGain": 0.42,
+      "streakGain": 0.18,
+      "noiseGain": 0.16,
+      "contrast": 1.24,
+      "gamma": 1.12,
+      "sharpen": 0.58,
+      "border": 0.0,
+      "postScanlines": 0.46,
+      "scanCount": 128,
+      "scanMode": "horizontal",
+      "scanWave": 0.26,
+      "quantize": false
+    },
+    {
+      "id": "cam-acid-slit",
+      "label": "cam 2 \u00b7 acid slit",
+      "sourceMode": "both",
+      "blendMode": "max",
+      "mediaMode": "key",
+      "mediaMix": 0.95,
+      "ramp": "acid-magenta",
+      "rampMode": "rgb",
+      "slitMode": "h-scan",
+      "slitMix": 0.72,
+      "slitSlices": 40,
+      "ntscrtPreset": "Moldy Rental Tape",
+      "feedbackDecay": 0.95,
+      "feedbackZoom": 1.006,
+      "feedbackRotate": 0.0015,
+      "driftY": -0.0015,
+      "chromaShift": 0.005,
+      "slopeStrength": 0.016,
+      "noiseWarp": 0.011,
+      "scatter": 0.006,
+      "crossMix": 0.34,
+      "waveGain": 0.62,
+      "streakGain": 0.34,
+      "noiseGain": 0.22,
+      "contrast": 1.32,
+      "gamma": 1.1,
+      "sharpen": 0.62,
+      "border": 0.0,
+      "postScanlines": 0.44,
+      "scanCount": 84,
+      "scanMode": "grid",
+      "scanWave": 0.38,
+      "quantize": false
+    },
+    {
+      "id": "cam-violet-echo",
+      "label": "cam 3 \u00b7 violet echo",
+      "sourceMode": "waves",
+      "blendMode": "max",
+      "mediaMode": "mix",
+      "mediaMix": 0.88,
+      "ramp": "violet-bloom",
+      "rampMode": "luma",
+      "slitMode": "slice",
+      "slitMix": 0.52,
+      "slitSlices": 32,
+      "ntscrtPreset": "Clean CRT",
+      "feedbackDecay": 0.975,
+      "feedbackZoom": 1.012,
+      "feedbackRotate": 0.002,
+      "driftY": 0.0,
+      "chromaShift": 0.004,
+      "slopeStrength": 0.015,
+      "noiseWarp": 0.009,
+      "scatter": 0.005,
+      "crossMix": 0.28,
+      "waveGain": 0.58,
+      "streakGain": 0.42,
+      "noiseGain": 0.16,
+      "contrast": 1.28,
+      "gamma": 1.16,
+      "sharpen": 0.66,
+      "border": 0.0,
+      "postScanlines": 0.38,
+      "scanCount": 96,
+      "scanMode": "vertical",
+      "scanWave": 0.32,
+      "quantize": false
+    }
+  ]
+}

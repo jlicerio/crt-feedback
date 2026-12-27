@@ -1,0 +1,2885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CRT FEEDBACK · NTSCRT + FVS</title>
+<style>
+  :root {
+    --bg: #000;
+    --panel: #050508;
+    --fg: #dfd3c1;
+    --dim: #8a7f72;
+    --line: #1d1d2d;
+    --accent: #70f5e8;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 12px/1.4 ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
+    min-height: 100%;
+    height: 100%;
+  }
+  body { overflow: hidden; }
+  #app {
+    display: flex;
+    height: 100%;
+    width: 100%;
+  }
+  #stage-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    padding: 20px;
+    background: #000;
+  }
+  #stage-wrap.dragover::after {
+    content: 'drop video or image';
+    position: absolute;
+    inset: 14px;
+    border: 2px dashed var(--accent);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    background: rgba(0,0,0,0.62);
+    pointer-events: none;
+  }
+  #stage {
+    display: block;
+    background: #000;
+    cursor: crosshair;
+    touch-action: none;
+    max-width: 100%;
+    max-height: 100%;
+  }
+  #deck {
+    width: 356px;
+    flex: 0 0 356px;
+    border-left: 1px solid var(--line);
+    padding: 12px 14px 32px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: var(--panel);
+  }
+  .block { display: flex; flex-direction: column; gap: 6px; }
+  .block-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--dim);
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 4px;
+  }
+  .block-title .owner {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    text-transform: none;
+    opacity: 0.85;
+  }
+  details.sub {
+    border: 1px solid var(--line);
+    padding: 6px 8px;
+    background: rgba(255,255,255,0.015);
+  }
+  details.sub summary {
+    cursor: pointer;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--fg);
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  details.sub summary::after { content: '+'; color: var(--dim); }
+  details.sub[open] summary::after { content: '−'; }
+  details.sub[open] summary { margin-bottom: 7px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  .sub-body { display: flex; flex-direction: column; gap: 5px; }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+  }
+  .row label {
+    flex: 0 0 118px;
+    color: var(--dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row input[type=range] {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--accent);
+    height: 16px;
+    cursor: pointer;
+  }
+  .row select {
+    flex: 1;
+    min-width: 0;
+    background: #0b0b12;
+    color: var(--fg);
+    border: 1px solid var(--line);
+    font: inherit;
+    font-size: 10px;
+    padding: 3px 6px;
+  }
+  .row .val {
+    flex: 0 0 48px;
+    text-align: right;
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+    font-size: 10px;
+  }
+  .row-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--dim);
+    cursor: pointer;
+  }
+  .row-toggle input { accent-color: var(--accent); cursor: pointer; }
+  #rampBar {
+    height: 20px;
+    width: 100%;
+    border: 1px solid var(--line);
+    background: #000;
+  }
+  .stops { display: flex; flex-direction: column; gap: 4px; }
+  .stop-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stop-row input[type=color] {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: none;
+    cursor: pointer;
+  }
+  .stop-row input[type=range] {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--accent);
+    height: 16px;
+    cursor: pointer;
+  }
+  .stop-row .pos-val {
+    flex: 0 0 32px;
+    text-align: right;
+    font-size: 10px;
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .stop-row button.del {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    line-height: 18px;
+    font-size: 12px;
+    color: var(--dim);
+  }
+  .stop-row button.del:hover { color: var(--fg); border-color: var(--dim); }
+  button, a.deck-link {
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--fg);
+    font: inherit;
+    font-size: 11px;
+    padding: 5px 8px;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  button:hover, a.deck-link:hover { border-color: var(--dim); }
+  button:focus-visible, input:focus-visible, select:focus-visible, a.deck-link:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 1px;
+  }
+  button.active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    padding: 4px 7px;
+    font-size: 10px;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--dim);
+    cursor: pointer;
+  }
+  .chip.active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .chip:hover { color: var(--fg); }
+  #readout {
+    font-size: 10px;
+    color: var(--dim);
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+  .btn-row { display: flex; gap: 5px; }
+  .btn-row button { flex: 1; font-size: 10px; }
+  .note {
+    font-size: 10px;
+    color: var(--dim);
+    line-height: 1.38;
+  }
+  .deck-link { display: block; font-size: 10px; }
+  .media-slots { display: flex; flex-direction: column; gap: 5px; }
+  .slot-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 5px 6px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.015);
+  }
+  .slot-row.active { border-color: var(--accent); }
+  .slot-row.dragover { border-style: dashed; border-color: var(--accent); }
+  .slot-top { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .slot-idx {
+    flex: 0 0 22px;
+    padding: 2px 0;
+    font-size: 10px;
+    text-align: center;
+    border: 1px solid var(--line);
+    color: var(--dim);
+  }
+  .slot-row.active .slot-idx { border-color: var(--accent); color: var(--accent); }
+  .slot-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 10px;
+    color: var(--dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .slot-row.filled .slot-name { color: var(--fg); }
+  .slot-btn {
+    flex: 0 0 auto;
+    padding: 2px 5px;
+    font-size: 10px;
+    line-height: 1.2;
+    color: var(--dim);
+  }
+  .slot-btn:hover { color: var(--fg); }
+  .slot-bot { display: flex; align-items: center; gap: 5px; }
+  .slot-bot select {
+    flex: 1;
+    min-width: 0;
+    background: #0b0b12;
+    color: var(--fg);
+    border: 1px solid var(--line);
+    font: inherit;
+    font-size: 10px;
+    padding: 2px 4px;
+  }
+  .slot-bot span { font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  #app.immersive #stage-wrap {
+    width: 100vw;
+    height: 100vh;
+    padding: 0;
+  }
+  #app.immersive:not(.ui-visible) #stage {
+    cursor: none;
+  }
+  #app.immersive #deck {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    background: rgba(5, 5, 8, 0.90);
+    backdrop-filter: blur(8px);
+    transform: translateX(100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.22s ease, opacity 0.22s ease;
+  }
+  #app.immersive.ui-visible #deck {
+    transform: translateX(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #exitFullBtn {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 21;
+    display: none;
+    background: rgba(5, 5, 8, 0.80);
+    border: 1px solid var(--line);
+    color: var(--fg);
+    font: inherit;
+    font-size: 10px;
+    padding: 5px 9px;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  #app.immersive #exitFullBtn { display: block; }
+  #app.immersive.ui-visible #exitFullBtn { opacity: 1; pointer-events: auto; }
+  @media (max-width: 780px) {
+    body { overflow-y: auto; height: auto; }
+    #app { flex-direction: column; height: auto; min-height: 100%; }
+    #stage-wrap {
+      flex: none;
+      width: 100%;
+      padding: 12px;
+    }
+    #deck {
+      width: 100%;
+      flex: none;
+      border-left: none;
+      border-top: 1px solid var(--line);
+      overflow-y: visible;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <button id="exitFullBtn" type="button" title="Exit fullscreen (F / Esc)">exit fullscreen</button>
+  <div id="stage-wrap">
+    <canvas id="stage" aria-label="CRT feedback analog video loop"></canvas>
+  </div>
+  <aside id="deck" aria-label="CRT feedback and NTSCRT controls">
+    <div class="block">
+      <div class="block-title"><span>transport</span><span class="owner">fvs v8</span></div>
+      <div class="btn-row">
+        <button id="playBtn" type="button">play through</button>
+        <button id="resetBtn" type="button">reset</button>
+      </div>
+      <div class="btn-row">
+        <button id="shuffleBtn" type="button" title="Randomize look (X)">shuffle look</button>
+        <button id="autoMixBtn" type="button" title="Auto-randomize every 4 s">auto mix</button>
+      </div>
+      <div class="btn-row">
+        <button id="fullBtn" type="button" title="Fullscreen with auto-hide panel (F)">fullscreen</button>
+      </div>
+      <div id="readout">loading…</div>
+    </div>
+
+    <div class="block">
+      <div class="block-title"><span>presets</span></div>
+      <div class="chips" id="presets"></div>
+    </div>
+
+    <div class="block">
+      <div class="block-title"><span>gradient ramp</span><span class="owner">per color</span></div>
+      <div class="chips" id="ramps"></div>
+      <div id="rampBar" role="img" aria-label="Active color gradient ramp preview"></div>
+      <div class="btn-row" id="rampModes">
+        <button type="button" data-mode="luma" class="active">luma</button>
+        <button type="button" data-mode="rgb">rgb split</button>
+      </div>
+      <div class="stops" id="stopList"></div>
+      <div class="btn-row">
+        <button id="addStopBtn" type="button">+ stop</button>
+        <button id="revStopBtn" type="button">reverse</button>
+        <button id="resetRampBtn" type="button">reset</button>
+        <button id="copyRampBtn" type="button">copy</button>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="block-title"><span>feedback loop</span><span class="owner">slope + warp</span></div>
+      <div class="btn-row" id="blendModes">
+        <button type="button" data-blend="max" class="active">max</button>
+        <button type="button" data-blend="cross">cross</button>
+      </div>
+      <div id="feedbackControls"></div>
+    </div>
+
+    <div class="block">
+      <div class="block-title"><span>source emitter</span><span class="owner">signal</span></div>
+      <div class="btn-row" id="sourceModes">
+        <button type="button" data-src="waves" class="active">waves</button>
+        <button type="button" data-src="strip">strip</button>
+        <button type="button" data-src="both">both</button>
+      </div>
+      <div id="sourceControls"></div>
+      <div class="btn-row">
+        <button id="loadMediaBtn" type="button">+ add clip</button>
+        <button id="webcamBtn" type="button" title="Toggle live webcam (slot 4)">webcam</button>
+        <button id="camReelBtn" type="button" title="Run 3 webcam presets for 60s each">cam 60s×3</button>
+        <button id="clipLoopBtn" type="button" hidden>clip loop</button>
+        <button id="clearAllMediaBtn" type="button" hidden>clear all</button>
+      </div>
+      <input id="mediaFile" type="file" accept="video/*,image/*" multiple hidden>
+      <div id="mediaSlots" class="media-slots"></div>
+      <div class="btn-row" id="mediaModes" hidden>
+        <button type="button" data-mm="mix" class="active">mix</button>
+        <button type="button" data-mm="replace">replace</button>
+        <button type="button" data-mm="key">luma key</button>
+      </div>
+      <div id="mediaStatus" class="note">Slots 1–3 hold clips (saved across refresh). Slot 4 (CAM) is live webcam. Pair presets, then press play through or clip loop.</div>
+    </div>
+
+    <div class="block">
+      <div class="block-title"><span>post-loop</span><span class="owner">outside loop</span></div>
+      <div class="btn-row" id="scanModes">
+        <button type="button" data-scan="horizontal" class="active">horiz</button>
+        <button type="button" data-scan="vertical">vert</button>
+        <button type="button" data-scan="grid">grid</button>
+      </div>
+      <div class="note" style="margin-top:2px">slit-scan (also in auto mix)</div>
+      <div class="btn-row" id="slitModes">
+        <button type="button" data-slit="off" class="active">off</button>
+        <button type="button" data-slit="h-scan">h-scan</button>
+        <button type="button" data-slit="v-scan">v-scan</button>
+        <button type="button" data-slit="slice">slice</button>
+      </div>
+      <label class="row-toggle" for="quantizeToggle">
+        <span>8-bit quantize</span>
+        <input id="quantizeToggle" type="checkbox">
+      </label>
+      <div id="postControls"></div>
+    </div>
+
+    <div class="block">
+      <div class="block-title"><span>ntscrt chain</span><span class="owner">ntscrt-web</span></div>
+      <div class="chips" id="ntscrtPresets"></div>
+      <div class="row">
+        <label for="splitCtrl">before / after</label>
+        <input id="splitCtrl" type="range" min="0" max="1" step="0.01" value="0">
+        <span class="val" id="splitVal">0.00</span>
+      </div>
+      <div id="ntscrtGroups" class="block"></div>
+      <p class="note">
+        Synced from <code>projects/ntscrt-web/src/</code> via <code>vendor/ntscrt/sync.mjs</code>.
+      </p>
+    </div>
+
+    <div class="block">
+      <div class="block-title"><span>pointer</span></div>
+      <div class="chips" id="pointerModes"></div>
+      <button id="clearPointer" type="button">clear pointer</button>
+    </div>
+
+    <div class="block">
+      <div class="block-title"><span>export</span></div>
+      <div class="btn-row">
+        <button id="pngBtn" type="button">save png</button>
+        <button id="recBtn" type="button">record 6s</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  VERT,
+  BLIT_FRAG,
+  DIGITAL_FRAG,
+  NTSC_FRAG,
+  GLITCH_FRAG,
+  BRIGHT_FRAG,
+  BLUR_FRAG,
+  CRT_FRAG,
+  CONTROLS,
+  DEFAULTS,
+  PRESETS,
+  GROUPS,
+  FILTER_SMOOTH,
+  cleanParams,
+  numberAt,
+  boolAt,
+  stringAt,
+} from './vendor/ntscrt/ntscrt-core.js';
+
+const FVS_URL = 'fvs/crt-feedback.json';
+const MAX_STOPS = 8;
+const readoutEl = document.getElementById('readout');
+const canvas = document.getElementById('stage');
+
+let FVS = null;
+
+// ---- WebGL2 setup ----
+const gl = canvas.getContext('webgl2', {
+  alpha: false,
+  antialias: false,
+  preserveDrawingBuffer: true,
+});
+if (!gl) {
+  readoutEl.textContent = 'WebGL2 is required.';
+  throw new Error('WebGL2 not available');
+}
+
+const emptyVao = gl.createVertexArray();
+const FILE_SLOTS = 3;
+const WEBCAM_SLOT = 3;
+const MAX_MEDIA_SLOTS = 4;
+const CLIP_FADE_SEC = 0.8;
+function makeBlankTex() {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return tex;
+}
+const blankMediaTex = makeBlankTex();
+const mediaSlots = Array.from({ length: MAX_MEDIA_SLOTS }, (_, i) => ({
+  index: i,
+  el: null,
+  url: null,
+  kind: null,
+  name: '',
+  aspect: 1.0,
+  presetId: '',
+  blob: null,
+  type: '',
+  stream: null,
+  mirror: false,
+  active: false,
+  tex: makeBlankTex(),
+}));
+let targetUploadSlot = -1;
+
+// ---- IndexedDB clip persistence (remembers dropped videos/images across refresh) ----
+const MEDIA_DB_NAME = 'crt-feedback-media-v1';
+let mediaDbPromise = null;
+function openMediaDb() {
+  if (mediaDbPromise) return mediaDbPromise;
+  mediaDbPromise = new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') { reject(new Error('IndexedDB unavailable')); return; }
+    const req = indexedDB.open(MEDIA_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('slots')) db.createObjectStore('slots', { keyPath: 'index' });
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return mediaDbPromise;
+}
+
+async function idbPut(store, value) {
+  try {
+    const db = await openMediaDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).put(value);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    return true;
+  } catch (err) {
+    const msg = err?.name === 'QuotaExceededError'
+      ? 'Could not save clip for refresh (browser storage full).'
+      : null;
+    if (msg) {
+      const el = document.getElementById('mediaStatus');
+      if (el) el.textContent = msg;
+    }
+    return false;
+  }
+}
+
+async function idbDelete(store, key) {
+  try {
+    const db = await openMediaDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {}
+}
+
+async function idbClear(store) {
+  try {
+    const db = await openMediaDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {}
+}
+
+async function idbGetAll(store) {
+  try {
+    const db = await openMediaDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(store, 'readonly');
+      const req = tx.objectStore(store).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return [];
+  }
+}
+
+function saveMediaMeta() {
+  idbPut('meta', {
+    key: 'state',
+    activeSlot: state.activeSlot,
+    mediaMode: state.mediaMode,
+    mediaMix: state.params.mediaMix ?? 0.65,
+    clipLoop: Boolean(state.clipLoop),
+    clipLoopSec: state.params.clipLoopSec ?? 5.0,
+  });
+}
+
+function saveSlotRecord(slotIndex, blob, name, type, presetId) {
+  return idbPut('slots', { index: slotIndex, blob, name, type, presetId: presetId || '' });
+}
+
+function saveSlotPresetRecord(slotIndex) {
+  const sl = mediaSlots[slotIndex];
+  if (!sl || !sl.active || !sl.blob || slotIndex >= FILE_SLOTS) return;
+  saveSlotRecord(slotIndex, sl.blob, sl.name, sl.type, sl.presetId);
+}
+
+
+const NOISE_GLSL = `
+float hash12(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x),
+    mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    v += a * vnoise(p);
+    p = p * 2.03 + vec2(17.1, 31.7);
+    a *= 0.5;
+  }
+  return v;
+}
+`;
+
+// Source: waves+streaks OR descending top noise strip (elekktronaut #68) OR both, plus grain (Crystal Jow #197).
+const SOURCE_FRAG = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+
+uniform float uTime;
+uniform vec2 uRes;
+uniform int uSourceMode; // 0 waves, 1 strip, 2 both
+uniform float uWaveFreqX;
+uniform float uWaveFreqY;
+uniform float uWaveSpeed;
+uniform float uWaveGain;
+uniform float uInterferenceFreq;
+uniform float uInterferenceGain;
+uniform float uStreakLength;
+uniform float uStreakGain;
+uniform float uStripY;
+uniform float uStripHeight;
+uniform float uStripFreq;
+uniform float uStripSpeed;
+uniform float uNoiseGain;
+uniform float uNoiseScale;
+uniform vec2 uPointer;
+uniform float uPointerStrength;
+uniform float uPointerRadius;
+uniform float uInject;
+uniform sampler2D uMediaA;
+uniform sampler2D uMediaB;
+uniform int uHasMediaA;
+uniform int uHasMediaB;
+uniform float uMediaAspectA;
+uniform float uMediaAspectB;
+uniform int uMediaMirrorA;
+uniform int uMediaMirrorB;
+uniform float uMediaFade;
+uniform float uMediaMix;
+uniform int uMediaMode; // 0 mix, 1 replace, 2 luma key
+${NOISE_GLSL}
+
+void main() {
+  vec2 uv = vUv;
+  vec2 p = uv * 2.0 - 1.0;
+  p.x *= uRes.x / max(1.0, uRes.y);
+  float t = uTime * uWaveSpeed;
+
+  float wavesField = 0.0;
+  if (uSourceMode != 1) {
+    float wx = sin(p.x * uWaveFreqX + t * 2.0) * cos(p.y * uWaveFreqY - t * 1.3);
+    float wy = sin(p.y * uWaveFreqY * 1.7 + t * 1.7) * cos(p.x * uWaveFreqX * 0.65 + t);
+    float wave = max(0.0, 0.5 + 0.5 * (wx + wy) * 0.5) * uWaveGain;
+
+    float dist = length(p);
+    float ring = 0.5 + 0.5 * sin(dist * uInterferenceFreq - t * 3.2);
+    ring = pow(ring, 2.2) * smoothstep(1.6, 0.15, dist) * uInterferenceGain;
+
+    float col = floor(uv.x * 96.0);
+    float speed = 0.5 + hash12(vec2(col, 13.7)) * 1.1;
+    float gate = step(0.86, hash12(vec2(col, floor(t * 2.4))));
+    float head = fract(uv.y + t * speed + hash12(vec2(col, 4.1)));
+    float streak = gate * smoothstep(1.0 - uStreakLength, 1.0, head) * uStreakGain;
+    wavesField = wave * 0.52 + ring * 0.62 + streak * 0.88;
+  }
+
+  float stripField = 0.0;
+  if (uSourceMode != 0) {
+    // Thin horizontal noise bar scrolling sideways near the top.
+    float dy = abs(uv.y - uStripY);
+    float maskY = 1.0 - smoothstep(uStripHeight * 0.25, uStripHeight * 0.5, dy);
+    float maskX = smoothstep(0.02, 0.08, uv.x) * smoothstep(0.98, 0.92, uv.x);
+    float barNoise = fbm(vec2(uv.x * uStripFreq - uTime * uStripSpeed, uv.y * 8.0 + uTime * 0.12));
+    barNoise = smoothstep(0.28, 0.82, barNoise);
+    stripField = barNoise * maskY * maskX * max(0.2, uWaveGain) * 1.35;
+  }
+
+  float base = uSourceMode == 2 ? max(wavesField * 0.72, stripField) : (uSourceMode == 1 ? stripField : wavesField);
+
+  // Mix up to 2 live video/image slots with smooth crossfade (cover-crop per clip).
+  if ((uHasMediaA == 1 || uHasMediaB == 1) && uMediaMix > 0.001) {
+    float cAspect = uRes.x / max(1.0, uRes.y);
+    vec2 baseUv = vec2(uv.x, 1.0 - uv.y) - 0.5;
+    float mLuma = 0.0;
+    float lumaA = 0.0;
+    float lumaB = 0.0;
+    if (uHasMediaA == 1) {
+      vec2 aUv = baseUv;
+      if (uMediaAspectA > cAspect) aUv.x *= cAspect / max(0.01, uMediaAspectA);
+      else aUv.y *= uMediaAspectA / max(0.01, cAspect);
+      if (uMediaMirrorA == 1) aUv.x = -aUv.x;
+      vec3 cA = texture(uMediaA, clamp(aUv + 0.5, 0.0, 1.0)).rgb;
+      lumaA = dot(cA, vec3(0.2126, 0.7152, 0.0722));
+    }
+    if (uHasMediaB == 1) {
+      vec2 bUv = baseUv;
+      if (uMediaAspectB > cAspect) bUv.x *= cAspect / max(0.01, uMediaAspectB);
+      else bUv.y *= uMediaAspectB / max(0.01, cAspect);
+      if (uMediaMirrorB == 1) bUv.x = -bUv.x;
+      vec3 cB = texture(uMediaB, clamp(bUv + 0.5, 0.0, 1.0)).rgb;
+      lumaB = dot(cB, vec3(0.2126, 0.7152, 0.0722));
+    }
+    if (uHasMediaA == 1 && uHasMediaB == 1) {
+      mLuma = mix(lumaA, lumaB, clamp(uMediaFade, 0.0, 1.0));
+    } else {
+      mLuma = uHasMediaA == 1 ? lumaA : lumaB;
+    }
+    if (uMediaMode == 1) {
+      base = mix(base, mLuma, uMediaMix);
+    } else if (uMediaMode == 2) {
+      float keyed = smoothstep(0.22, 0.85, mLuma);
+      base = max(base, keyed * uMediaMix * 1.15);
+    } else {
+      base = mix(base, max(base * 0.65, mLuma), uMediaMix);
+    }
+  }
+
+  // Random grain added into the source for organic brush/analog feedback texture.
+  float grain = (hash12(floor(uv * uRes * uNoiseScale) + vec2(uTime * 47.0, uTime * 29.0)) - 0.5) * 2.0 * uNoiseGain;
+  float grainMask = uSourceMode == 1 ? smoothstep(0.02, 0.2, stripField) : 1.0;
+
+  float pd = length(uv - uPointer);
+  float pr = max(0.001, uPointerRadius);
+  float perturb = exp(-(pd * pd) / (pr * pr)) * sin(pd * 36.0 - uTime * 12.0) * uPointerStrength;
+  float inject = exp(-(pd * pd) / (pr * pr * 0.25)) * uInject;
+
+  float field = clamp(base + grain * 0.5 * grainMask + perturb * 0.8 + inject, 0.0, 1.0);
+  outColor = vec4(vec3(field), 1.0);
+}
+`;
+
+// RGB ping-pong feedback with slope self-displacement, colored-noise warp, pointillize scatter, and max/cross blend.
+const FEEDBACK_FRAG = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+
+uniform sampler2D uPrev;
+uniform sampler2D uSource;
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uDecay;
+uniform float uZoom;
+uniform float uRotate;
+uniform vec2 uOffset;
+uniform int uBlendMode; // 0 max, 1 cross
+uniform float uCrossMix;
+uniform float uBlend;
+uniform float uThreshold;
+uniform float uChromaShift;
+uniform float uSlopeStrength;
+uniform float uSlopeStep;
+uniform float uNoiseWarp;
+uniform float uNoiseFreq;
+uniform float uScatter;
+${NOISE_GLSL}
+
+vec2 rot(vec2 p, float a) {
+  float s = sin(a), c = cos(a);
+  return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+}
+
+float lumaOf(vec3 c) {
+  return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+void main() {
+  // Base affine transform (zoom, rotate, downward drift/force).
+  vec2 fuv = vUv - 0.5;
+  fuv = rot(fuv, uRotate);
+  fuv /= max(0.5, uZoom);
+  fuv -= uOffset; // negative offsetY pulls texture down into falling curtains
+  fuv += 0.5;
+
+  // 1) Self-slope (derivative of previous feedback frame) for draped folds.
+  vec2 pxStep = vec2(uSlopeStep * (uRes.y / 960.0)) / max(vec2(1.0), uRes);
+  float lL = lumaOf(texture(uPrev, clamp(fuv - vec2(pxStep.x, 0.0), 0.0, 1.0)).rgb);
+  float lR = lumaOf(texture(uPrev, clamp(fuv + vec2(pxStep.x, 0.0), 0.0, 1.0)).rgb);
+  float lD = lumaOf(texture(uPrev, clamp(fuv - vec2(0.0, pxStep.y), 0.0, 1.0)).rgb);
+  float lU = lumaOf(texture(uPrev, clamp(fuv + vec2(0.0, pxStep.y), 0.0, 1.0)).rgb);
+  vec2 slope = vec2(lR - lL, lU - lD);
+
+  // 2) Colored smooth noise (independent X and Y vectors) for painterly curl.
+  vec2 np = vUv * uNoiseFreq + vec2(uTime * 0.07, -uTime * 0.05);
+  vec2 nWarp = (vec2(fbm(np), fbm(np + vec2(11.3, 4.7))) - 0.5) * 2.0 * uNoiseWarp;
+
+  // 3) Micro-scatter (pointillize jitter inside loop) for crisp living grain.
+  vec2 px = floor(vUv * uRes);
+  vec2 jit = (vec2(
+    hash12(px + vec2(uTime * 19.3, uTime * 7.1)),
+    hash12(px + vec2(uTime * 31.7, uTime * 13.9) + 19.4)
+  ) - 0.5) * 2.0 * uScatter;
+
+  vec2 wuv = fuv - slope * uSlopeStrength + nWarp + jit;
+
+  vec2 shift = vec2(uChromaShift, uChromaShift * 0.22);
+  vec3 prev = vec3(
+    texture(uPrev, clamp(wuv + shift, 0.0, 1.0)).r,
+    texture(uPrev, clamp(wuv, 0.0, 1.0)).g,
+    texture(uPrev, clamp(wuv - shift, 0.0, 1.0)).b
+  );
+
+  float edge = smoothstep(0.0, 0.018, wuv.x) * smoothstep(1.0, 0.982, wuv.x)
+             * smoothstep(0.0, 0.018, wuv.y) * smoothstep(1.0, 0.982, wuv.y);
+  prev *= uDecay * mix(0.84, 1.0, edge);
+
+  vec3 src = texture(uSource, vUv).rgb;
+  vec3 blended;
+  if (uBlendMode == 1) {
+    // Painterly Cross blend (Crystal Jow #197): smooth mix without accidental gain boost.
+    blended = mix(prev, src, uCrossMix);
+  } else {
+    blended = max(prev, src * uBlend);
+    blended = max(vec3(0.0), blended - uThreshold) / max(0.01, 1.0 - uThreshold);
+  }
+  outColor = vec4(clamp(blended, 0.0, 1.0), 1.0);
+}
+`;
+
+// Post-loop shaping strictly OUTSIDE the feedback loop (sharpen, contrast/gamma, 8-bit quantize, inner border).
+const POST_FRAG = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+
+uniform sampler2D uTex;
+uniform vec2 uRes;
+uniform float uContrast;
+uniform float uGamma;
+uniform float uSharpen;
+uniform float uBorder;
+uniform int uQuantize;
+
+void main() {
+  vec2 px = 1.0 / max(vec2(1.0), uRes);
+  vec3 c = texture(uTex, vUv).rgb;
+  vec3 blur = (
+    texture(uTex, clamp(vUv + vec2(px.x, 0.0), 0.0, 1.0)).rgb +
+    texture(uTex, clamp(vUv - vec2(px.x, 0.0), 0.0, 1.0)).rgb +
+    texture(uTex, clamp(vUv + vec2(0.0, px.y), 0.0, 1.0)).rgb +
+    texture(uTex, clamp(vUv - vec2(0.0, px.y), 0.0, 1.0)).rgb
+  ) * 0.25;
+  c = clamp(c + (c - blur) * uSharpen, 0.0, 1.0);
+
+  // Level contrast & gamma.
+  c = clamp((c - 0.5) * uContrast + 0.5, 0.0, 1.0);
+  c = pow(c, vec3(1.0 / max(0.2, uGamma)));
+
+  // Optional 8-bit quantized stepped look (Crystal Jow #197).
+  if (uQuantize == 1) {
+    c = floor(c * 7.0 + 0.5) / 7.0;
+  }
+
+  // Optional framed inner matte border (hides top emitter strip).
+  if (uBorder > 0.001) {
+    float fw = max(px.x, px.y) * 2.0;
+    float mx = smoothstep(uBorder - fw, uBorder + fw, vUv.x) * smoothstep(1.0 - uBorder + fw, 1.0 - uBorder - fw, vUv.x);
+    float my = smoothstep(uBorder - fw, uBorder + fw, vUv.y) * smoothstep(1.0 - uBorder + fw, 1.0 - uBorder - fw, vUv.y);
+    c *= mx * my;
+  }
+
+  outColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+}
+`;
+
+
+
+// Slit-scan pass: rolling temporal ribbon (h-scan / v-scan) + SlitShift.fs row-slice mode.
+const SLIT_FRAG = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+
+uniform sampler2D uLive;
+uniform sampler2D uPrevSlit;
+uniform vec2 uRes;
+uniform float uTime;
+uniform int uSlitMode; // 0 off, 1 h-scan, 2 v-scan, 3 slice
+uniform float uSlitMix;
+uniform float uSlitSlices;
+
+float fxHash(float x) {
+  return fract(sin(x * 127.1) * 43758.5453123);
+}
+
+void main() {
+  vec3 live = texture(uLive, vUv).rgb;
+  if (uSlitMode == 0 || uSlitMix <= 0.001) {
+    outColor = vec4(live, 1.0);
+    return;
+  }
+
+  vec3 slit = live;
+  if (uSlitMode == 1) {
+    // Rolling horizontal slit-scan: sample live center column into right edge, scroll history left.
+    float stepX = max(1.0 / max(1.0, uRes.x), 3.0 / max(1.0, uRes.x));
+    if (vUv.x >= 1.0 - stepX * 1.6) {
+      slit = texture(uLive, vec2(0.5, vUv.y)).rgb;
+    } else {
+      slit = texture(uPrevSlit, vec2(clamp(vUv.x + stepX, 0.0, 1.0), vUv.y)).rgb;
+    }
+  } else if (uSlitMode == 2) {
+    // Rolling vertical slit-scan: sample live center row into top edge, scroll history down.
+    float stepY = max(1.0 / max(1.0, uRes.y), 3.0 / max(1.0, uRes.y));
+    if (vUv.y >= 1.0 - stepY * 1.6) {
+      slit = texture(uLive, vec2(vUv.x, 0.5)).rgb;
+    } else {
+      slit = texture(uPrevSlit, vec2(vUv.x, clamp(vUv.y + stepY, 0.0, 1.0))).rgb;
+    }
+  } else {
+    // Row-quantised SlitShift (adapted from studio MadMapper Surface2DFX/SlitShift.fs).
+    float row = floor(vUv.y * max(4.0, uSlitSlices));
+    float stepClk = floor(uTime * 8.0);
+    float r = fxHash(row + stepClk * 17.0);
+    float litRow = step(0.42, r);
+    float shift = (r - 0.5) * 0.24 * uSlitMix * litRow;
+    float ux = fract(vUv.x + shift);
+    if (litRow > 0.5 && fxHash(row * 3.7 + stepClk) > 0.90) {
+      ux = fract(ux + fxHash(row + stepClk) * 0.45);
+    }
+    slit = texture(uLive, vec2(ux, vUv.y)).rgb;
+  }
+
+  vec3 outC = (uSlitMode == 3) ? slit : mix(live, slit, uSlitMix);
+  outColor = vec4(clamp(outC, 0.0, 1.0), 1.0);
+}
+`;
+
+// Final broadcast/scope raster pass AFTER NTSCRT so vertical/grid/wave scanlines stay razor sharp.
+const RASTER_FRAG = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+
+uniform sampler2D uTex;
+uniform float uPostScan;
+uniform float uScanCount;
+uniform int uScanMode; // 0 horizontal, 1 vertical, 2 grid
+uniform float uScanWave;
+uniform float uTime;
+${NOISE_GLSL}
+
+void main() {
+  vec3 c = texture(uTex, vUv).rgb;
+  if (uPostScan > 0.001) {
+    float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float gap = uPostScan * mix(0.88, 0.34, clamp(luma, 0.0, 1.0));
+
+    // Traveling sine + fBm noise wave warps scanline phase cleanly.
+    float nwH = (sin(vUv.x * 9.0 + uTime * 2.2) * 0.45 + (fbm(vec2(vUv.x * 6.0 + uTime * 0.35, vUv.y * 2.0 - uTime * 0.45)) - 0.5) * 1.6) * uScanWave * 0.055;
+    float nwV = (sin(vUv.y * 9.0 - uTime * 2.0) * 0.45 + (fbm(vec2(vUv.y * 6.0 - uTime * 0.35, vUv.x * 2.0 + uTime * 0.45)) - 0.5) * 1.6) * uScanWave * 0.055;
+
+    float hLine = 0.5 + 0.5 * cos((vUv.y + nwH) * uScanCount * 6.2831853);
+    float vLine = 0.5 + 0.5 * cos((vUv.x + nwV) * uScanCount * 6.2831853);
+
+    float mask = 1.0;
+    if (uScanMode == 0) {
+      mask = 1.0 - gap * pow(1.0 - hLine, 1.5);
+    } else if (uScanMode == 1) {
+      mask = 1.0 - gap * pow(1.0 - vLine, 1.5);
+    } else {
+      float mh = 1.0 - gap * pow(1.0 - hLine, 1.5);
+      float mv = 1.0 - gap * pow(1.0 - vLine, 1.5);
+      mask = mh * mv;
+    }
+    c *= mask;
+  }
+  outColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+}
+`;
+
+// Dynamic 2-8 stop gradient ramp per color + luma or per-channel RGB split mapping.
+const RAMP_FRAG = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+
+uniform sampler2D uField;
+uniform vec3 uRamp[8];
+uniform float uRampPos[8];
+uniform int uRampCount;
+uniform int uRampMode;
+
+vec3 sampleRamp(float t) {
+  t = clamp(t, 0.0, 1.0);
+  if (uRampCount <= 1) return uRamp[0];
+  if (t <= uRampPos[0]) return uRamp[0];
+  for (int i = 0; i < 7; i++) {
+    if (i >= uRampCount - 1) break;
+    float a = uRampPos[i];
+    float b = uRampPos[i + 1];
+    if (t <= b) {
+      float f = (t - a) / max(0.0001, b - a);
+      return mix(uRamp[i], uRamp[i + 1], clamp(f, 0.0, 1.0));
+    }
+  }
+  return uRamp[uRampCount - 1];
+}
+
+void main() {
+  vec3 f = texture(uField, vUv).rgb;
+  float luma = dot(f, vec3(0.2126, 0.7152, 0.0722));
+  vec3 col;
+  if (uRampMode == 1) {
+    vec3 cR = sampleRamp(clamp(f.r * 1.08, 0.0, 1.0));
+    vec3 cG = sampleRamp(clamp(f.g * 0.94 + 0.04, 0.0, 1.0));
+    vec3 cB = sampleRamp(clamp(f.b * 0.86, 0.0, 1.0));
+    col = vec3(cR.r, cG.g, cB.b);
+    vec3 core = sampleRamp(luma);
+    col = mix(col, core, smoothstep(0.55, 0.98, luma) * 0.55);
+  } else {
+    col = sampleRamp(luma);
+    vec3 chroma = (f - luma) * (uRampCount >= 7 ? 0.14 : 0.32);
+    col = clamp(col + chroma * smoothstep(0.10, 0.55, luma), 0.0, 1.0);
+  }
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+`;
+
+// ---- GL helpers ----
+function compileShader(type, src, label) {
+  const sh = gl.createShader(type);
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+    const log = gl.getShaderInfoLog(sh) || 'unknown error';
+    gl.deleteShader(sh);
+    throw new Error(`${label} compile error: ${log}`);
+  }
+  return sh;
+}
+function makeProgram(vsSrc, fsSrc, label) {
+  const vs = compileShader(gl.VERTEX_SHADER, vsSrc, `${label} vs`);
+  const fs = compileShader(gl.FRAGMENT_SHADER, fsSrc, `${label} fs`);
+  const program = gl.createProgram();
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    const log = gl.getProgramInfoLog(program) || 'unknown link error';
+    gl.deleteProgram(program);
+    throw new Error(`${label} link error: ${log}`);
+  }
+  return { program, uniforms: new Map() };
+}
+function uLoc(p, name) {
+  if (!p.uniforms.has(name)) p.uniforms.set(name, gl.getUniformLocation(p.program, name));
+  return p.uniforms.get(name);
+}
+function set1f(p, name, v) { const l = uLoc(p, name); if (l) gl.uniform1f(l, v); }
+function set1i(p, name, v) { const l = uLoc(p, name); if (l) gl.uniform1i(l, v); }
+function set2f(p, name, x, y) { const l = uLoc(p, name); if (l) gl.uniform2f(l, x, y); }
+function bindTex(p, name, unit, tex) {
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  set1i(p, name, unit);
+}
+function setSmooth(tex, smooth) {
+  const f = smooth ? gl.LINEAR : gl.NEAREST;
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+}
+function drawTri() {
+  gl.bindVertexArray(emptyVao);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindVertexArray(null);
+}
+function createTarget(w, h) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+    throw new Error('Framebuffer incomplete');
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { fbo, tex, w, h };
+}
+function ensureTarget(t, w, h) {
+  if (t && t.w === w && t.h === h) return t;
+  if (t) { gl.deleteFramebuffer(t.fbo); gl.deleteTexture(t.tex); }
+  const next = createTarget(w, h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, next.fbo);
+  gl.clearColor(0, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return next;
+}
+
+// Compile own passes + synced ntscrt-web passes (11 programs total)
+const sourceProg = makeProgram(VERT, SOURCE_FRAG, 'source');
+const feedbackProg = makeProgram(VERT, FEEDBACK_FRAG, 'feedback');
+const postProg = makeProgram(VERT, POST_FRAG, 'post');
+const rampProg = makeProgram(VERT, RAMP_FRAG, 'ramp');
+const blitProg = makeProgram(VERT, BLIT_FRAG, 'ntscrt-blit');
+const digitalProg = makeProgram(VERT, DIGITAL_FRAG, 'ntscrt-digital');
+const ntscProg = makeProgram(VERT, NTSC_FRAG, 'ntscrt-ntsc');
+const glitchProg = makeProgram(VERT, GLITCH_FRAG, 'ntscrt-glitch');
+const brightProg = makeProgram(VERT, BRIGHT_FRAG, 'ntscrt-bright');
+const blurProg = makeProgram(VERT, BLUR_FRAG, 'ntscrt-blur');
+const crtProg = makeProgram(VERT, CRT_FRAG, 'ntscrt-crt');
+const slitProg = makeProgram(VERT, SLIT_FRAG, 'slit');
+const rasterProg = makeProgram(VERT, RASTER_FRAG, 'raster');
+
+let fbA = null, fbB = null, sourceFB = null, postFB = null, slitA = null, slitB = null, rampFB = null, crtFB = null;
+let slitIdx = 0;
+let low = null, extra = null, mid = null, swap = null;
+let bloomA = null, bloomB = null;
+let readIdx = 0;
+  slitIdx = 0;
+
+// ---- State ----
+const state = {
+  ready: false,
+  error: null,
+  time: 0,
+  playing: false,
+  playT: 0,
+  speed: 1.0,
+  sourceMode: 'waves',
+  blendMode: 'max',
+  quantize: false,
+  scanMode: 'horizontal',
+  slitMode: 'off',
+  mediaMode: 'mix',
+  activeSlot: 0,
+  prevSlot: -1,
+  clipFade: 1.0,
+  clipLoop: false,
+  clipLoopTimer: 0,
+  autoMix: false,
+  autoMixTimer: 0,
+  immersive: false,
+  uiVisible: true,
+  camReel: false,
+  camReelIdx: 0,
+  camReelTimer: 0,
+  ramp: 'prism',
+  rampMode: 'luma',
+  ramps: {},
+  preset: null,
+  ntscrtPreset: 'Used VHS',
+  ntscrt: { ...DEFAULTS },
+  split: 0,
+  pointerMode: 'perturb',
+  pointers: [],
+  params: {},
+  reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+};
+
+const sliderRefs = new Map();
+const ntscrtRefs = new Map();
+
+function cloneStops(rawStops) {
+  return rawStops.map(([p, c]) => ({ p: Number(p), c: normalizeHex(c) })).sort((a, b) => a.p - b.p);
+}
+function normalizeHex(hex) {
+  const s = String(hex || '#000000').trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+  if (/^#[0-9a-fA-F]{3}$/.test(s)) return ('#' + s[1]+s[1]+s[2]+s[2]+s[3]+s[3]).toLowerCase();
+  return '#000000';
+}
+function activeStops() {
+  const list = state.ramps[state.ramp] || [];
+  list.sort((a, b) => a.p - b.p);
+  return list;
+}
+function syncAccent() {
+  const stops = activeStops();
+  if (!stops.length) return;
+  const pick = stops[Math.max(0, stops.length - 2)] || stops[stops.length - 1];
+  document.documentElement.style.setProperty('--accent', pick.c);
+}
+function paintRampBar() {
+  const css = activeStops().map((s) => `${s.c} ${(Math.min(1, Math.max(0, s.p)) * 100).toFixed(1)}%`).join(', ');
+  document.getElementById('rampBar').style.background = `linear-gradient(90deg, ${css || '#000,#fff'})`;
+}
+function buildStopRows() {
+  const host = document.getElementById('stopList');
+  host.innerHTML = '';
+  const stops = activeStops();
+  stops.forEach((s) => {
+    const row = document.createElement('div');
+    row.className = 'stop-row';
+    const col = document.createElement('input');
+    col.type = 'color'; col.value = s.c;
+    col.setAttribute('aria-label', `${state.ramp} stop color`);
+    col.addEventListener('input', () => { s.c = col.value; paintRampBar(); syncAccent(); });
+    const posVal = document.createElement('span');
+    posVal.className = 'pos-val'; posVal.textContent = s.p.toFixed(2);
+    const pos = document.createElement('input');
+    pos.type = 'range'; pos.min = '0'; pos.max = '1'; pos.step = '0.01'; pos.value = String(s.p);
+    pos.setAttribute('aria-label', `${state.ramp} stop position`);
+    pos.addEventListener('input', () => { s.p = parseFloat(pos.value); posVal.textContent = s.p.toFixed(2); paintRampBar(); syncAccent(); });
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'del'; del.textContent = '×'; del.title = 'Remove stop';
+    del.addEventListener('click', () => {
+      const list = activeStops();
+      if (list.length <= 2) { updateReadout('keep at least 2 stops'); return; }
+      const idx = list.indexOf(s);
+      if (idx >= 0) list.splice(idx, 1);
+      buildStopRows(); paintRampBar(); syncAccent();
+    });
+    row.append(col, pos, posVal, del);
+    host.appendChild(row);
+  });
+  paintRampBar();
+}
+function setRampUniforms(prog) {
+  const stops = activeStops().slice(0, MAX_STOPS);
+  const colors = new Float32Array(MAX_STOPS * 3);
+  const pos = new Float32Array(MAX_STOPS);
+  for (let i = 0; i < MAX_STOPS; i++) {
+    const s = stops[Math.min(i, stops.length - 1)] || { p: 1, c: '#000000' };
+    pos[i] = s.p;
+    colors[i * 3] = parseInt(s.c.slice(1, 3), 16) / 255;
+    colors[i * 3 + 1] = parseInt(s.c.slice(3, 5), 16) / 255;
+    colors[i * 3 + 2] = parseInt(s.c.slice(5, 7), 16) / 255;
+  }
+  const lc = uLoc(prog, 'uRamp');
+  const lp = uLoc(prog, 'uRampPos');
+  if (lc) gl.uniform3fv(lc, colors);
+  if (lp) gl.uniform1fv(lp, pos);
+  set1i(prog, 'uRampCount', Math.max(1, stops.length));
+  set1i(prog, 'uRampMode', state.rampMode === 'rgb' ? 1 : 0);
+}
+
+function defaultParam(key) {
+  const map = {
+    animSpeed: FVS.playThrough.speed.default,
+    feedbackDecay: FVS.feedback.decay,
+    feedbackZoom: FVS.feedback.zoom,
+    feedbackRotate: FVS.feedback.rotate,
+    driftY: FVS.feedback.offsetY,
+    chromaShift: FVS.feedback.chromaShift,
+    slopeStrength: FVS.feedback.slopeStrength,
+    noiseWarp: FVS.feedback.noiseWarp,
+    scatter: FVS.feedback.scatter,
+    crossMix: FVS.feedback.crossMix,
+    waveGain: FVS.source.waveGain,
+    streakGain: FVS.source.streakGain,
+    noiseGain: FVS.source.noiseGain,
+    mediaMix: FVS.source.mediaMix ?? 0.65,
+    clipLoopSec: FVS.source.clipLoopSec ?? 5.0,
+    contrast: FVS.post.contrast,
+    gamma: FVS.post.gamma,
+    sharpen: FVS.post.sharpen,
+    border: FVS.post.border,
+    postScanlines: FVS.post.scanlines ?? 0,
+    scanCount: FVS.post.scanCount ?? 220,
+    scanWave: FVS.post.scanWave ?? 0,
+    slitMix: FVS.post.slitMix ?? 0.75,
+    slitSlices: FVS.post.slitSlices ?? 48,
+  };
+  return map[key] ?? 0;
+}
+
+function formatVal(v, step) {
+  const n = Number(v);
+  if (step < 0.001) return n.toFixed(4);
+  if (step < 0.01) return n.toFixed(3);
+  if (step < 0.1) return n.toFixed(2);
+  return n.toFixed(1);
+}
+
+function clearFeedbackBuffers() {
+  for (const t of [fbA, fbB, slitA, slitB]) {
+    if (!t) continue;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  readIdx = 0;
+  slitIdx = 0;
+}
+
+function render() {
+  const w = canvas.width;
+  const h = canvas.height;
+  if (w < 2 || h < 2) return;
+
+  const sampleW = Math.max(64, Math.min(w, numberAt(state.ntscrt, 'sampleWidth') || 320));
+  const sampleH = Math.max(64, Math.round((sampleW * h) / w));
+  const smooth = stringAt(state.ntscrt, 'filter') === FILTER_SMOOTH;
+  const bw = Math.max(8, Math.round(w / 2));
+  const bh = Math.max(8, Math.round(h / 2));
+
+  fbA = ensureTarget(fbA, w, h);
+  fbB = ensureTarget(fbB, w, h);
+  sourceFB = ensureTarget(sourceFB, w, h);
+  postFB = ensureTarget(postFB, w, h);
+  slitA = ensureTarget(slitA, w, h);
+  slitB = ensureTarget(slitB, w, h);
+  rampFB = ensureTarget(rampFB, w, h);
+  crtFB = ensureTarget(crtFB, w, h);
+  low = ensureTarget(low, sampleW, sampleH);
+  extra = ensureTarget(extra, sampleW, sampleH);
+  mid = ensureTarget(mid, sampleW, sampleH);
+  swap = ensureTarget(swap, sampleW, sampleH);
+  bloomA = ensureTarget(bloomA, bw, bh);
+  bloomB = ensureTarget(bloomB, bw, bh);
+
+  const p = state.params;
+
+  // 1) Source emitter (waves / descending strip / both + grain + pointer)
+  gl.disable(gl.BLEND);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sourceFB.fbo);
+  gl.viewport(0, 0, w, h);
+  gl.useProgram(sourceProg.program);
+
+  let px = 0.5, py = 0.5, pStrength = 0, pRadius = 0.15, inject = 0;
+  if (state.pointers.length > 0) {
+    const ptr = state.pointers[state.pointers.length - 1];
+    px = ptr.x; py = ptr.y;
+    pRadius = ptr.mode === 'inject' ? FVS.pointer.inject.radius : FVS.pointer.perturb.radius;
+    if (ptr.mode === 'inject') inject = ptr.strength;
+    else pStrength = ptr.strength;
+  }
+
+  const srcModeInt = state.sourceMode === 'strip' ? 1 : state.sourceMode === 'both' ? 2 : 0;
+  set1f(sourceProg, 'uTime', state.time);
+  set2f(sourceProg, 'uRes', w, h);
+  set1i(sourceProg, 'uSourceMode', srcModeInt);
+  set1f(sourceProg, 'uWaveFreqX', FVS.source.waveFreqX);
+  set1f(sourceProg, 'uWaveFreqY', FVS.source.waveFreqY);
+  set1f(sourceProg, 'uWaveSpeed', FVS.source.waveSpeed);
+  set1f(sourceProg, 'uWaveGain', p.waveGain ?? FVS.source.waveGain);
+  set1f(sourceProg, 'uInterferenceFreq', FVS.source.interferenceFreq);
+  set1f(sourceProg, 'uInterferenceGain', FVS.source.interferenceGain);
+  set1f(sourceProg, 'uStreakLength', FVS.source.streakLength);
+  set1f(sourceProg, 'uStreakGain', p.streakGain ?? FVS.source.streakGain);
+  set1f(sourceProg, 'uStripY', FVS.source.stripY);
+  set1f(sourceProg, 'uStripHeight', FVS.source.stripHeight);
+  set1f(sourceProg, 'uStripFreq', FVS.source.stripFreq);
+  set1f(sourceProg, 'uStripSpeed', FVS.source.stripSpeed);
+  set1f(sourceProg, 'uNoiseGain', p.noiseGain ?? FVS.source.noiseGain);
+  set1f(sourceProg, 'uNoiseScale', FVS.source.noiseScale);
+  set2f(sourceProg, 'uPointer', px, py);
+  set1f(sourceProg, 'uPointerStrength', pStrength);
+  set1f(sourceProg, 'uPointerRadius', pRadius);
+  set1f(sourceProg, 'uInject', inject);
+  const uploadSlot = (slot) => {
+    if (!slot || !slot.active || !slot.el) return false;
+    const ready = (slot.kind === 'video' || slot.kind === 'webcam') ? slot.el.readyState >= 2 : (slot.el.complete && slot.el.naturalWidth > 0);
+    if (ready) {
+      gl.bindTexture(gl.TEXTURE_2D, slot.tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, slot.el);
+      return true;
+    }
+    return false;
+  };
+  const slotB = mediaSlots[state.activeSlot];
+  const slotA = (state.prevSlot >= 0 && state.prevSlot !== state.activeSlot && state.clipFade < 1.0)
+    ? mediaSlots[state.prevSlot] : null;
+  const hasA = slotA ? uploadSlot(slotA) : false;
+  const hasB = slotB ? uploadSlot(slotB) : false;
+  bindTex(sourceProg, 'uMediaA', 0, hasA ? slotA.tex : blankMediaTex);
+  bindTex(sourceProg, 'uMediaB', 1, hasB ? slotB.tex : blankMediaTex);
+  set1i(sourceProg, 'uHasMediaA', hasA ? 1 : 0);
+  set1i(sourceProg, 'uHasMediaB', hasB ? 1 : 0);
+  set1f(sourceProg, 'uMediaAspectA', hasA ? slotA.aspect : 1.0);
+  set1f(sourceProg, 'uMediaAspectB', hasB ? slotB.aspect : 1.0);
+  set1i(sourceProg, 'uMediaMirrorA', hasA && slotA.mirror ? 1 : 0);
+  set1i(sourceProg, 'uMediaMirrorB', hasB && slotB.mirror ? 1 : 0);
+  set1f(sourceProg, 'uMediaFade', hasA && hasB ? state.clipFade : 1.0);
+  set1f(sourceProg, 'uMediaMix', p.mediaMix ?? 0.65);
+  set1i(sourceProg, 'uMediaMode', state.mediaMode === 'replace' ? 1 : state.mediaMode === 'key' ? 2 : 0);
+  drawTri();
+
+  // 2) Ping-pong feedback (slope self-displace, colored noise warp, pointillize scatter, max/cross)
+  const stages = Math.max(1, Math.min(4, FVS.feedback.stages | 0));
+  for (let s = 0; s < stages; s++) {
+    const readFB = readIdx === 0 ? fbA : fbB;
+    const writeFB = readIdx === 0 ? fbB : fbA;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, writeFB.fbo);
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(feedbackProg.program);
+    bindTex(feedbackProg, 'uPrev', 0, readFB.tex);
+    bindTex(feedbackProg, 'uSource', 1, sourceFB.tex);
+    set2f(feedbackProg, 'uRes', w, h);
+    set1f(feedbackProg, 'uTime', state.time);
+    set1f(feedbackProg, 'uDecay', p.feedbackDecay ?? FVS.feedback.decay);
+    set1f(feedbackProg, 'uZoom', p.feedbackZoom ?? FVS.feedback.zoom);
+    set1f(feedbackProg, 'uRotate', p.feedbackRotate ?? FVS.feedback.rotate);
+    set2f(feedbackProg, 'uOffset', FVS.feedback.offsetX, p.driftY ?? FVS.feedback.offsetY);
+    set1i(feedbackProg, 'uBlendMode', state.blendMode === 'cross' ? 1 : 0);
+    set1f(feedbackProg, 'uCrossMix', p.crossMix ?? FVS.feedback.crossMix);
+    set1f(feedbackProg, 'uBlend', FVS.feedback.blend);
+    set1f(feedbackProg, 'uThreshold', FVS.feedback.threshold);
+    set1f(feedbackProg, 'uChromaShift', p.chromaShift ?? FVS.feedback.chromaShift);
+    set1f(feedbackProg, 'uSlopeStrength', p.slopeStrength ?? FVS.feedback.slopeStrength);
+    set1f(feedbackProg, 'uSlopeStep', FVS.feedback.slopeStep);
+    set1f(feedbackProg, 'uNoiseWarp', p.noiseWarp ?? FVS.feedback.noiseWarp);
+    set1f(feedbackProg, 'uNoiseFreq', FVS.feedback.noiseFreq);
+    set1f(feedbackProg, 'uScatter', p.scatter ?? FVS.feedback.scatter);
+    drawTri();
+    readIdx = 1 - readIdx;
+  }
+
+  // 3) Post-loop shaping (sharpen, level/contrast/gamma, 8-bit quantize, inner border)
+  const feedbackTex = (readIdx === 0 ? fbA : fbB).tex;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, postFB.fbo);
+  gl.viewport(0, 0, w, h);
+  gl.useProgram(postProg.program);
+  bindTex(postProg, 'uTex', 0, feedbackTex);
+  set2f(postProg, 'uRes', w, h);
+  set1f(postProg, 'uContrast', p.contrast ?? FVS.post.contrast);
+  set1f(postProg, 'uGamma', p.gamma ?? FVS.post.gamma);
+  set1f(postProg, 'uSharpen', p.sharpen ?? FVS.post.sharpen);
+  set1f(postProg, 'uBorder', p.border ?? FVS.post.border);
+  set1i(postProg, 'uQuantize', state.quantize ? 1 : 0);
+  drawTri();
+
+  // 3b) Slit-scan pass (rolling h-scan / v-scan or SlitShift row-slice)
+  const slitModeInt = state.slitMode === 'h-scan' ? 1 : state.slitMode === 'v-scan' ? 2 : state.slitMode === 'slice' ? 3 : 0;
+  let fieldForRamp = postFB.tex;
+  if (slitModeInt !== 0) {
+    const readSlit = slitIdx === 0 ? slitA : slitB;
+    const writeSlit = slitIdx === 0 ? slitB : slitA;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, writeSlit.fbo);
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(slitProg.program);
+    bindTex(slitProg, 'uLive', 0, postFB.tex);
+    bindTex(slitProg, 'uPrevSlit', 1, readSlit.tex);
+    set2f(slitProg, 'uRes', w, h);
+    set1f(slitProg, 'uTime', state.time);
+    set1i(slitProg, 'uSlitMode', slitModeInt);
+    set1f(slitProg, 'uSlitMix', p.slitMix ?? FVS.post.slitMix ?? 0.75);
+    set1f(slitProg, 'uSlitSlices', p.slitSlices ?? FVS.post.slitSlices ?? 48);
+    drawTri();
+    fieldForRamp = writeSlit.tex;
+    slitIdx = 1 - slitIdx;
+  }
+
+  // 4) Per-color gradient ramp map (clean source for before/after wipe)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, rampFB.fbo);
+  gl.viewport(0, 0, w, h);
+  gl.useProgram(rampProg.program);
+  bindTex(rampProg, 'uField', 0, fieldForRamp);
+  setRampUniforms(rampProg);
+  drawTri();
+
+  // 5) Full NTSCRT analog pipeline (synced from projects/ntscrt-web/src/)
+  setSmooth(low.tex, smooth);
+  gl.useProgram(blitProg.program);
+  gl.viewport(0, 0, sampleW, sampleH);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, low.fbo);
+  bindTex(blitProg, 'uTex', 0, rampFB.tex);
+  drawTri();
+
+  let current = low.tex;
+  const params = state.ntscrt;
+
+  if (boolAt(params, 'digital')) {
+    const mode = stringAt(params, 'digitalMode');
+    gl.useProgram(digitalProg.program);
+    gl.viewport(0, 0, sampleW, sampleH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, extra.fbo);
+    bindTex(digitalProg, 'uTex', 0, current);
+    set2f(digitalProg, 'uRes', sampleW, sampleH);
+    set1f(digitalProg, 'uTime', state.time);
+    set1f(digitalProg, 'uStrength', numberAt(params, 'digitalStrength'));
+    set1f(digitalProg, 'uMode', mode === 'call' ? 1 : mode === 'minidv' ? 2 : 0);
+    drawTri();
+    current = extra.tex;
+  }
+
+  if (boolAt(params, 'ntscEnabled')) {
+    gl.useProgram(ntscProg.program);
+    gl.viewport(0, 0, sampleW, sampleH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, mid.fbo);
+    bindTex(ntscProg, 'uTex', 0, current);
+    set2f(ntscProg, 'uRes', sampleW, sampleH);
+    set1f(ntscProg, 'uTime', state.time);
+    set1f(ntscProg, 'uChroma', numberAt(params, 'chromaBleed'));
+    set1f(ntscProg, 'uNoise', numberAt(params, 'ntscNoise'));
+    set1f(ntscProg, 'uTracking', numberAt(params, 'tracking'));
+    set1f(ntscProg, 'uHead', numberAt(params, 'headSwitch'));
+    set1f(ntscProg, 'uJitter', numberAt(params, 'jitter'));
+    set1f(ntscProg, 'uWear', numberAt(params, 'wear'));
+    set1f(ntscProg, 'uSharp', numberAt(params, 'sharpness'));
+    drawTri();
+    current = mid.tex;
+  }
+
+  if (boolAt(params, 'glitchEnabled')) {
+    gl.useProgram(glitchProg.program);
+    gl.viewport(0, 0, sampleW, sampleH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, swap.fbo);
+    bindTex(glitchProg, 'uTex', 0, current);
+    set2f(glitchProg, 'uRes', sampleW, sampleH);
+    set1f(glitchProg, 'uTime', state.time);
+    set1f(glitchProg, 'uRoll', numberAt(params, 'roll'));
+    set1f(glitchProg, 'uTearing', numberAt(params, 'tearing'));
+    set1f(glitchProg, 'uSyncBend', numberAt(params, 'syncBend'));
+    set1f(glitchProg, 'uSnow', numberAt(params, 'snow'));
+    drawTri();
+    current = swap.tex;
+  }
+
+  const crtOn = boolAt(params, 'crtEnabled');
+  const bloomMix = crtOn ? numberAt(params, 'halation') : 0;
+
+  if (bloomMix > 0.001) {
+    gl.useProgram(brightProg.program);
+    gl.viewport(0, 0, bw, bh);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fbo);
+    bindTex(brightProg, 'uTex', 0, current);
+    set1f(brightProg, 'uThreshold', numberAt(params, 'bloomThreshold'));
+    drawTri();
+
+    const radius = numberAt(params, 'bloomRadius');
+    gl.useProgram(blurProg.program);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomB.fbo);
+    bindTex(blurProg, 'uTex', 0, bloomA.tex);
+    set2f(blurProg, 'uDir', radius / bw, 0);
+    drawTri();
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fbo);
+    bindTex(blurProg, 'uTex', 0, bloomB.tex);
+    set2f(blurProg, 'uDir', 0, radius / bh);
+    drawTri();
+  }
+
+  const postScan = p.postScanlines ?? FVS.post.scanlines ?? 0;
+  gl.useProgram(crtProg.program);
+  gl.viewport(0, 0, w, h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, postScan > 0.001 ? crtFB.fbo : null);
+  setSmooth(current, smooth);
+  bindTex(crtProg, 'uProc', 0, current);
+  bindTex(crtProg, 'uSrc', 1, rampFB.tex);
+  bindTex(crtProg, 'uBloom', 2, bloomA.tex);
+  set2f(crtProg, 'uRes', w, h);
+  set1f(crtProg, 'uSplit', state.split);
+  set1f(crtProg, 'uEnabled', crtOn ? 1 : 0);
+  set1f(crtProg, 'uScan', crtOn ? numberAt(params, 'scanlines') : 0);
+  set1f(crtProg, 'uMask', crtOn ? numberAt(params, 'mask') : 0);
+  set1f(crtProg, 'uHalo', bloomMix);
+  set1f(crtProg, 'uCurve', crtOn ? numberAt(params, 'curvature') : 0);
+  set1f(crtProg, 'uVig', crtOn ? numberAt(params, 'vignette') : 0);
+  drawTri();
+
+  if (postScan > 0.001) {
+    gl.useProgram(rasterProg.program);
+    gl.viewport(0, 0, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    bindTex(rasterProg, 'uTex', 0, crtFB.tex);
+    set1f(rasterProg, 'uPostScan', postScan);
+    set1f(rasterProg, 'uScanCount', p.scanCount ?? FVS.post.scanCount ?? 110);
+    set1i(rasterProg, 'uScanMode', state.scanMode === 'vertical' ? 1 : state.scanMode === 'grid' ? 2 : 0);
+    set1f(rasterProg, 'uScanWave', p.scanWave ?? FVS.post.scanWave ?? 0);
+    set1f(rasterProg, 'uTime', state.time);
+    drawTri();
+  }
+}
+
+function interpolatePlayThrough(t) {
+  const pt = FVS.playThrough;
+  const wrapped = ((t % pt.duration) + pt.duration) % pt.duration;
+  const keys = pt.keys;
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [t0, v0] = keys[i];
+    const [t1, v1] = keys[i + 1];
+    if (wrapped >= t0 && wrapped <= t1) {
+      const f = (wrapped - t0) / Math.max(0.0001, t1 - t0);
+      return v0 + (v1 - v0) * f;
+    }
+  }
+  return keys[0][1];
+}
+
+
+function allPresets() {
+  return [...(FVS?.presets || []), ...(FVS?.webcamPresets || [])];
+}
+function findPresetById(id) {
+  return allPresets().find((x) => x.id === id) || null;
+}
+function camSeqIds() {
+  return FVS?.webcamSequence?.presets || [];
+}
+function camSeqDuration() {
+  return Math.max(5, Number(FVS?.webcamSequence?.durationSec) || 60);
+}
+function updateCamCountdownDom() {
+  const el = document.getElementById('camCountdown');
+  if (!el) return;
+  if (!state.camReel) { el.textContent = ''; return; }
+  const left = Math.max(0, Math.ceil(camSeqDuration() - state.camReelTimer));
+  el.textContent = `${left}s`;
+}
+function jumpCamPreset(idx, opts = {}) {
+  const ids = camSeqIds();
+  if (!ids.length) return;
+  const wrapped = ((idx % ids.length) + ids.length) % ids.length;
+  state.camReelIdx = wrapped;
+  state.camReelTimer = 0;
+  const pr = findPresetById(ids[wrapped]);
+  if (pr) applyPreset(pr, { keepTransport: Boolean(opts.keepTransport ?? state.playing) });
+  updateCamCountdownDom();
+  updateReadout();
+}
+function advanceCamReel(dt) {
+  if (!state.camReel || !mediaSlots[WEBCAM_SLOT].active) return;
+  const ids = camSeqIds();
+  if (!ids.length) return;
+  state.camReelTimer += dt;
+  if (state.camReelTimer >= camSeqDuration()) {
+    jumpCamPreset(state.camReelIdx + 1, { keepTransport: true });
+  } else {
+    updateCamCountdownDom();
+  }
+}
+async function toggleCamReel() {
+  if (state.camReel) {
+    state.camReel = false;
+    state.camReelTimer = 0;
+    syncUI();
+    updateReadout('cam reel stopped');
+    return;
+  }
+  if (!mediaSlots[WEBCAM_SLOT].active) {
+    await toggleWebcam();
+    if (!mediaSlots[WEBCAM_SLOT].active) return;
+  }
+  selectMediaSlot(WEBCAM_SLOT, true);
+  state.camReel = true;
+  state.clipLoop = false;
+  state.autoMix = false;
+  jumpCamPreset(0, { keepTransport: true });
+  syncUI();
+}
+
+function shouldRotateClips() {
+  return (state.clipLoop || state.playing || state.autoMix) && filledSlots().length >= 2;
+}
+
+function updateReadout(note) {
+  if (note) { readoutEl.textContent = note; return; }
+  const decay = (state.params.feedbackDecay ?? FVS.feedback.decay).toFixed(2);
+  const filled = filledSlots();
+  const clipTag = (filled.length >= 2 && shouldRotateClips())
+    ? ` · clip ${filled.findIndex((sl) => sl.index === state.activeSlot) + 1}/${filled.length}`
+    : '';
+  if (state.camReel) {
+    const left = Math.max(0, Math.ceil(camSeqDuration() - state.camReelTimer));
+    const total = camSeqIds().length;
+    readoutEl.textContent = `cam ${state.camReelIdx + 1}/${total} · ${left}s · d ${decay}`;
+    return;
+  }
+  const mode = state.playing ? `sweep ${state.playT.toFixed(1)}s` : (state.preset || 'manual');
+  readoutEl.textContent = `${mode}${clipTag} · d ${decay}`;
+}
+
+function syncUI() {
+  for (const [key, ref] of sliderRefs) {
+    const v = state.params[key] ?? defaultParam(key);
+    ref.input.value = String(v);
+    ref.val.textContent = ref.format(v);
+  }
+  for (const [key, ref] of ntscrtRefs) {
+    const v = state.ntscrt[key];
+    if (ref.kind === 'toggle') ref.input.checked = Boolean(v);
+    else if (ref.kind === 'select') ref.input.value = String(v);
+    else { ref.input.value = String(v); ref.val.textContent = formatVal(v, ref.step); }
+  }
+  document.getElementById('quantizeToggle').checked = state.quantize;
+  document.getElementById('splitCtrl').value = String(state.split);
+  document.getElementById('splitVal').textContent = state.split.toFixed(2);
+  document.querySelectorAll('#presets .chip').forEach((c) => c.classList.toggle('active', c.dataset.preset === state.preset));
+  document.querySelectorAll('#ramps .chip').forEach((c) => c.classList.toggle('active', c.dataset.ramp === state.ramp));
+  document.querySelectorAll('#rampModes button').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.rampMode));
+  document.querySelectorAll('#blendModes button').forEach((b) => b.classList.toggle('active', b.dataset.blend === state.blendMode));
+  document.querySelectorAll('#sourceModes button').forEach((b) => b.classList.toggle('active', b.dataset.src === state.sourceMode));
+  document.querySelectorAll('#scanModes button').forEach((b) => b.classList.toggle('active', b.dataset.scan === state.scanMode));
+  document.querySelectorAll('#slitModes button').forEach((b) => b.classList.toggle('active', b.dataset.slit === state.slitMode));
+  document.querySelectorAll('#ntscrtPresets .chip').forEach((c) => c.classList.toggle('active', c.dataset.preset === state.ntscrtPreset));
+  document.querySelectorAll('#pointerModes .chip').forEach((c) => c.classList.toggle('active', c.dataset.mode === state.pointerMode));
+  const playBtn = document.getElementById('playBtn');
+  playBtn.classList.toggle('active', state.playing);
+  playBtn.textContent = state.playing ? 'pause sweep' : 'play through';
+  const autoBtn = document.getElementById('autoMixBtn');
+  if (autoBtn) { autoBtn.classList.toggle('active', state.autoMix); autoBtn.textContent = state.autoMix ? 'auto: on' : 'auto mix'; }
+  document.querySelectorAll('#mediaModes button').forEach((b) => b.classList.toggle('active', b.dataset.mm === state.mediaMode));
+  const filled = filledSlots();
+  const hasAny = filled.length > 0;
+  document.getElementById('mediaModes').hidden = !hasAny;
+  document.getElementById('clearAllMediaBtn').hidden = !hasAny;
+  const clBtn = document.getElementById('clipLoopBtn');
+  clBtn.hidden = filled.length < 2;
+  clBtn.classList.toggle('active', state.clipLoop);
+  clBtn.textContent = state.clipLoop ? 'loop: on' : 'clip loop';
+  const wb = document.getElementById('webcamBtn');
+  if (wb) { const camOn = mediaSlots[WEBCAM_SLOT].active; wb.classList.toggle('active', camOn); wb.textContent = camOn ? 'stop cam' : 'webcam'; }
+  const crb = document.getElementById('camReelBtn');
+  if (crb) { crb.classList.toggle('active', state.camReel); crb.textContent = state.camReel ? 'stop reel' : 'cam 60s×3'; }
+  renderMediaSlots();
+  updateCamCountdownDom();
+}
+
+function makeSlider(container, { key, label, min, max, step, format = (v) => formatVal(v, step), onChange }) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  const lbl = document.createElement('label');
+  lbl.htmlFor = `ctrl-${key}`; lbl.textContent = label;
+  const input = document.createElement('input');
+  input.id = `ctrl-${key}`; input.type = 'range';
+  input.min = String(min); input.max = String(max); input.step = String(step);
+  const val = document.createElement('span');
+  val.className = 'val';
+  input.addEventListener('input', () => {
+    const v = parseFloat(input.value);
+    val.textContent = format(v);
+    onChange(v);
+    updateReadout();
+  });
+  row.append(lbl, input, val);
+  container.appendChild(row);
+  sliderRefs.set(key, { input, val, format });
+}
+
+function applyNtscrtPreset(name) {
+  const found = PRESETS.find((x) => x.name === name);
+  if (!found) return;
+  state.ntscrtPreset = found.name;
+  state.ntscrt = cleanParams(found.params);
+  syncUI();
+  updateReadout();
+}
+
+function buildUI() {
+  const presetsEl = document.getElementById('presets');
+  for (const preset of FVS.presets) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'chip';
+    btn.textContent = preset.label; btn.dataset.preset = preset.id;
+    btn.addEventListener('click', () => applyPreset(preset));
+    presetsEl.appendChild(btn);
+  }
+
+  const rampsEl = document.getElementById('ramps');
+  for (const name of Object.keys(FVS.palette.ramps)) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'chip';
+    btn.textContent = name; btn.dataset.ramp = name;
+    btn.addEventListener('click', () => {
+      state.ramp = name; buildStopRows(); syncAccent(); syncUI(); updateReadout();
+    });
+    rampsEl.appendChild(btn);
+  }
+
+  document.querySelectorAll('#rampModes button').forEach((btn) => {
+    btn.addEventListener('click', () => { state.rampMode = btn.dataset.mode; syncUI(); updateReadout(); });
+  });
+  document.querySelectorAll('#blendModes button').forEach((btn) => {
+    btn.addEventListener('click', () => { state.blendMode = btn.dataset.blend; state.preset = null; syncUI(); updateReadout(); });
+  });
+  document.querySelectorAll('#sourceModes button').forEach((btn) => {
+    btn.addEventListener('click', () => { state.sourceMode = btn.dataset.src; state.preset = null; syncUI(); updateReadout(); });
+  });
+  document.querySelectorAll('#scanModes button').forEach((btn) => {
+    btn.addEventListener('click', () => { state.scanMode = btn.dataset.scan; state.preset = null; syncUI(); updateReadout(); });
+  });
+  document.querySelectorAll('#slitModes button').forEach((btn) => {
+    btn.addEventListener('click', () => { state.slitMode = btn.dataset.slit; state.preset = null; syncUI(); updateReadout(); });
+  });
+
+  document.getElementById('addStopBtn').addEventListener('click', () => {
+    const list = activeStops();
+    if (list.length >= MAX_STOPS) { updateReadout(`max ${MAX_STOPS} stops`); return; }
+    let bestI = 0, bestGap = -1;
+    for (let i = 0; i < list.length - 1; i++) {
+      const gap = list[i + 1].p - list[i].p;
+      if (gap > bestGap) { bestGap = gap; bestI = i; }
+    }
+    const a = list[bestI], b = list[bestI + 1];
+    list.push({ p: Number(((a.p + b.p) / 2).toFixed(2)), c: a.c });
+    buildStopRows(); syncAccent();
+  });
+  document.getElementById('revStopBtn').addEventListener('click', () => {
+    for (const s of activeStops()) s.p = Number((1 - s.p).toFixed(2));
+    buildStopRows(); syncAccent();
+  });
+  document.getElementById('resetRampBtn').addEventListener('click', () => {
+    state.ramps[state.ramp] = cloneStops(FVS.palette.ramps[state.ramp]);
+    buildStopRows(); syncAccent(); updateReadout(`reset ${state.ramp} ramp`);
+  });
+  document.getElementById('copyRampBtn').addEventListener('click', async () => {
+    const payload = JSON.stringify({
+      ramp: state.ramp,
+      rampMode: state.rampMode,
+      ramps: Object.fromEntries(Object.entries(state.ramps).map(([k, list]) => [k, list.slice().sort((a, b) => a.p - b.p).map((s) => [s.p, s.c])])),
+    }, null, 2);
+    try { await navigator.clipboard.writeText(payload); updateReadout('copied ramps json'); }
+    catch { updateReadout('clipboard unavailable'); }
+  });
+
+  // Feedback sliders (includes TD slope warp, colored noise warp, scatter, driftY, crossMix)
+  const fbEl = document.getElementById('feedbackControls');
+  for (const [key, label] of [
+    ['feedbackDecay', 'decay'],
+    ['slopeStrength', 'slope warp'],
+    ['noiseWarp', 'noise warp'],
+    ['scatter', 'scatter (dots)'],
+    ['driftY', 'drift y'],
+    ['feedbackZoom', 'zoom'],
+    ['feedbackRotate', 'rotate'],
+    ['chromaShift', 'chroma shift'],
+    ['crossMix', 'cross mix'],
+  ]) {
+    const [min, max, step] = FVS.controls[key];
+    makeSlider(fbEl, {
+      key, label, min, max, step,
+      onChange: (v) => {
+        state.params[key] = v;
+        if (key === 'feedbackDecay') state.playing = false;
+        state.preset = null; syncUI();
+      },
+    });
+  }
+
+  // Source sliders
+  const srcEl = document.getElementById('sourceControls');
+  for (const [key, label, fmt] of [
+    ['waveGain', 'emitter gain', (v) => v.toFixed(2)],
+    ['streakGain', 'streaks', (v) => v.toFixed(2)],
+    ['noiseGain', 'source grain', (v) => v.toFixed(2)],
+    ['mediaMix', 'media mix', (v) => v.toFixed(2)],
+    ['clipLoopSec', 'clip cycle', (v) => `${v.toFixed(1)}s`],
+    ['animSpeed', 'anim speed', (v) => `${v.toFixed(2)}×`],
+  ]) {
+    const [min, max, step] = FVS.controls[key];
+    makeSlider(srcEl, {
+      key, label, min, max, step, format: fmt,
+      onChange: (v) => {
+        if (key === 'animSpeed') state.speed = v;
+        else { state.params[key] = v; if (key === 'mediaMix' || key === 'clipLoopSec') saveMediaMeta(); else state.preset = null; syncUI(); }
+      },
+    });
+  }
+
+  // Post-loop controls (outside feedback loop!)
+  document.getElementById('quantizeToggle').addEventListener('change', (e) => {
+    state.quantize = e.target.checked;
+    state.preset = null;
+    updateReadout();
+  });
+  const postEl = document.getElementById('postControls');
+  for (const [key, label] of [
+    ['contrast', 'contrast'],
+    ['gamma', 'gamma'],
+    ['sharpen', 'sharpen'],
+    ['border', 'matte border'],
+    ['postScanlines', 'raster lines'],
+    ['scanCount', 'raster count'],
+    ['scanWave', 'raster wave'],
+    ['slitMix', 'slit mix'],
+    ['slitSlices', 'slit slices'],
+  ]) {
+    const [min, max, step] = FVS.controls[key];
+    makeSlider(postEl, {
+      key, label, min, max, step,
+      onChange: (v) => { state.params[key] = v; state.preset = null; syncUI(); },
+    });
+  }
+
+  // Full NTSCRT presets & schema-driven controls
+  const npEl = document.getElementById('ntscrtPresets');
+  for (const preset of PRESETS) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'chip';
+    btn.textContent = preset.name; btn.dataset.preset = preset.name; btn.title = preset.note;
+    btn.addEventListener('click', () => applyNtscrtPreset(preset.name));
+    npEl.appendChild(btn);
+  }
+  const splitCtrl = document.getElementById('splitCtrl');
+  splitCtrl.addEventListener('input', () => {
+    state.split = parseFloat(splitCtrl.value);
+    document.getElementById('splitVal').textContent = state.split.toFixed(2);
+  });
+
+  const groupsEl = document.getElementById('ntscrtGroups');
+  for (const group of GROUPS) {
+    if (group === 'Export') continue;
+    const controls = CONTROLS.filter((c) => c.group === group);
+    if (!controls.length) continue;
+    const det = document.createElement('details');
+    det.className = 'sub';
+    if (group === 'NTSC / VHS' || group === 'CRT') det.open = true;
+    const sum = document.createElement('summary');
+    sum.textContent = group;
+    const body = document.createElement('div');
+    body.className = 'sub-body';
+
+    for (const c of controls) {
+      if (c.kind === 'toggle') {
+        const lbl = document.createElement('label'); lbl.className = 'row-toggle';
+        const span = document.createElement('span'); span.textContent = c.label;
+        const input = document.createElement('input'); input.type = 'checkbox'; input.id = `ntsc-${c.key}`;
+        input.addEventListener('change', () => { state.ntscrt[c.key] = input.checked; state.ntscrtPreset = null; syncUI(); updateReadout(); });
+        lbl.append(span, input); body.appendChild(lbl);
+        ntscrtRefs.set(c.key, { kind: 'toggle', input });
+      } else if (c.kind === 'select') {
+        const row = document.createElement('div'); row.className = 'row';
+        const lbl = document.createElement('label'); lbl.htmlFor = `ntsc-${c.key}`; lbl.textContent = c.label;
+        const sel = document.createElement('select'); sel.id = `ntsc-${c.key}`;
+        for (const opt of c.options) {
+          const o = document.createElement('option'); o.value = opt.value; o.textContent = opt.label; sel.appendChild(o);
+        }
+        sel.addEventListener('change', () => { state.ntscrt[c.key] = sel.value; state.ntscrtPreset = null; syncUI(); updateReadout(); });
+        row.append(lbl, sel); body.appendChild(row);
+        ntscrtRefs.set(c.key, { kind: 'select', input: sel });
+      } else {
+        const row = document.createElement('div'); row.className = 'row';
+        const lbl = document.createElement('label'); lbl.htmlFor = `ntsc-${c.key}`; lbl.textContent = c.label;
+        const input = document.createElement('input'); input.type = 'range'; input.id = `ntsc-${c.key}`;
+        input.min = String(c.min); input.max = String(c.max); input.step = String(c.step);
+        const val = document.createElement('span'); val.className = 'val';
+        input.addEventListener('input', () => {
+          const v = parseFloat(input.value);
+          state.ntscrt[c.key] = v; val.textContent = formatVal(v, c.step); state.ntscrtPreset = null;
+          document.querySelectorAll('#ntscrtPresets .chip').forEach((ch) => ch.classList.remove('active'));
+          updateReadout();
+        });
+        row.append(lbl, input, val); body.appendChild(row);
+        ntscrtRefs.set(c.key, { kind: 'range', input, val, step: c.step });
+      }
+    }
+    det.append(sum, body);
+    groupsEl.appendChild(det);
+  }
+
+  const pmEl = document.getElementById('pointerModes');
+  for (const mode of FVS.pointerModes) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'chip';
+    btn.textContent = mode.label; btn.dataset.mode = mode.id;
+    btn.addEventListener('click', () => { state.pointerMode = mode.id; syncUI(); });
+    pmEl.appendChild(btn);
+  }
+
+  document.getElementById('playBtn').addEventListener('click', togglePlay);
+  document.getElementById('resetBtn').addEventListener('click', resetFeedback);
+  document.getElementById('clearPointer').addEventListener('click', () => { state.pointers = []; });
+  document.getElementById('pngBtn').addEventListener('click', savePng);
+  document.getElementById('recBtn').addEventListener('click', recordWebm);
+  document.getElementById('shuffleBtn').addEventListener('click', randomizeLoop);
+  document.getElementById('fullBtn').addEventListener('click', toggleFullscreen);
+  document.getElementById('exitFullBtn').addEventListener('click', () => setImmersive(false));
+  const deckEl = document.getElementById('deck');
+  deckEl.addEventListener('pointerenter', () => { deckHovered = true; if (state.immersive) { setUiVisible(true); if (fullIdleTimer) clearTimeout(fullIdleTimer); } });
+  deckEl.addEventListener('pointerleave', () => { deckHovered = false; scheduleUiHide(); });
+  const pokeUi = () => {
+    if (!state.immersive) return;
+    setUiVisible(true);
+    scheduleUiHide();
+  };
+  window.addEventListener('pointermove', pokeUi, { passive: true });
+  window.addEventListener('pointerdown', pokeUi, { passive: true });
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && state.immersive) {
+      setImmersive(false, { skipBrowserFs: true });
+    }
+  });
+  document.getElementById('autoMixBtn').addEventListener('click', () => {
+    state.autoMix = !state.autoMix;
+    state.autoMixTimer = 0;
+    syncUI();
+    updateReadout(state.autoMix ? 'auto mix on · every 4s' : 'auto mix off');
+  });
+  const fileIn = document.getElementById('mediaFile');
+  document.getElementById('loadMediaBtn').addEventListener('click', () => { targetUploadSlot = nextFreeSlot(); fileIn.click(); });
+  document.getElementById('webcamBtn').addEventListener('click', toggleWebcam);
+  document.getElementById('camReelBtn').addEventListener('click', toggleCamReel);
+  fileIn.addEventListener('change', () => {
+    if (fileIn.files?.length) loadMediaFiles(Array.from(fileIn.files), targetUploadSlot);
+    targetUploadSlot = -1;
+    fileIn.value = '';
+  });
+  document.getElementById('clearAllMediaBtn').addEventListener('click', clearMedia);
+  document.getElementById('clipLoopBtn').addEventListener('click', () => {
+    state.clipLoop = !state.clipLoop;
+    state.clipLoopTimer = 0;
+    saveMediaMeta();
+    syncUI();
+    updateReadout(state.clipLoop ? `clip loop on · ${(state.params.clipLoopSec ?? 5).toFixed(1)}s` : 'clip loop off');
+  });
+  document.querySelectorAll('#mediaModes button').forEach((btn) => {
+    btn.addEventListener('click', () => { state.mediaMode = btn.dataset.mm; saveMediaMeta(); syncUI(); });
+  });
+  const wrap = document.getElementById('stage-wrap');
+  wrap.addEventListener('dragover', (e) => { e.preventDefault(); wrap.classList.add('dragover'); });
+  wrap.addEventListener('dragleave', () => wrap.classList.remove('dragover'));
+  wrap.addEventListener('drop', (e) => {
+    e.preventDefault(); wrap.classList.remove('dragover');
+    if (e.dataTransfer?.files?.length) loadMediaFiles(Array.from(e.dataTransfer.files), -1);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    if (e.key === 'r' || e.key === 'R') resetFeedback();
+    if (e.key === 'x' || e.key === 'X') randomizeLoop();
+    if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); }
+    if (e.key === 'Escape' && state.immersive && !document.fullscreenElement) setImmersive(false, { skipBrowserFs: true });
+  });
+
+}
+
+
+function filledSlots() {
+  return mediaSlots.filter((sl) => sl.active);
+}
+
+function nextFreeSlot() {
+  const empty = mediaSlots.slice(0, FILE_SLOTS).find((sl) => !sl.active);
+  if (empty) return empty.index;
+  return state.activeSlot < FILE_SLOTS ? state.activeSlot : 0;
+}
+
+function updateMediaStatus() {
+  const count = filledSlots().length;
+  const el = document.getElementById('mediaStatus');
+  if (!el) return;
+  if (count === 0) {
+    el.textContent = 'Slots 1–3 hold clips (saved across refresh). Slot 4 (CAM) is live webcam. Pair presets, then press play through or clip loop.';
+  } else if (count === 1) {
+    const sl = filledSlots()[0];
+    const tag = sl.index === WEBCAM_SLOT ? 'CAM' : `slot ${sl.index + 1}`;
+    el.textContent = `1/4 active · ${tag}: ${sl.name}. Add another to enable rotation.`;
+  } else {
+    const tag = state.activeSlot === WEBCAM_SLOT ? 'CAM' : `slot ${state.activeSlot + 1}`;
+    el.textContent = `${count}/4 active · ${tag}${shouldRotateClips() ? (state.playing ? ' (rotating with play through)' : ' (looping)') : ''}.`;
+  }
+}
+
+function renderMediaSlots() {
+  const host = document.getElementById('mediaSlots');
+  if (!host || !FVS) return;
+  host.innerHTML = '';
+  for (const sl of mediaSlots) {
+    const row = document.createElement('div');
+    row.className = 'slot-row' + (sl.active ? ' active-check filled' : '') + (state.activeSlot === sl.index && sl.active ? ' active' : '');
+    row.dataset.slot = String(sl.index);
+    const isCam = sl.index === WEBCAM_SLOT;
+    if (!isCam) {
+      row.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); row.classList.add('dragover'); });
+      row.addEventListener('dragleave', () => row.classList.remove('dragover'));
+      row.addEventListener('drop', (e) => {
+        e.preventDefault(); e.stopPropagation(); row.classList.remove('dragover');
+        if (e.dataTransfer?.files?.length) loadMediaFiles(Array.from(e.dataTransfer.files), sl.index);
+      });
+    }
+
+    const top = document.createElement('div');
+    top.className = 'slot-top';
+
+    const idxBtn = document.createElement('button');
+    idxBtn.type = 'button';
+    idxBtn.className = 'slot-idx';
+    idxBtn.textContent = isCam ? 'CAM' : String(sl.index + 1);
+    if (isCam) idxBtn.style.flex = '0 0 32px';
+    idxBtn.title = isCam ? (sl.active ? 'Switch to live webcam' : 'Enable live webcam') : (sl.active ? `Switch to slot ${sl.index + 1}` : `Slot ${sl.index + 1} empty`);
+    idxBtn.addEventListener('click', () => {
+      if (isCam) { if (sl.active) selectMediaSlot(sl.index, true); else toggleWebcam(); }
+      else if (sl.active) selectMediaSlot(sl.index, true);
+      else { targetUploadSlot = sl.index; document.getElementById('mediaFile').click(); }
+    });
+
+    const name = document.createElement('span');
+    name.className = 'slot-name';
+    name.textContent = sl.active ? sl.name : (isCam ? 'webcam off' : 'empty slot');
+    name.title = name.textContent;
+
+    const actionBtn = document.createElement('button');
+    actionBtn.type = 'button';
+    actionBtn.className = 'slot-btn';
+    if (isCam) {
+      actionBtn.textContent = sl.active ? 'stop' : 'enable';
+      actionBtn.addEventListener('click', toggleWebcam);
+    } else {
+      actionBtn.textContent = sl.active ? 'swap' : 'load';
+      actionBtn.addEventListener('click', () => {
+        targetUploadSlot = sl.index;
+        document.getElementById('mediaFile').click();
+      });
+    }
+
+    top.append(idxBtn, name, actionBtn);
+
+    if (isCam && sl.active) {
+      const mBtn = document.createElement('button');
+      mBtn.type = 'button';
+      mBtn.className = 'slot-btn';
+      mBtn.textContent = sl.mirror ? 'mir:on' : 'mirror';
+      mBtn.title = 'Mirror webcam horizontally';
+      mBtn.addEventListener('click', () => { sl.mirror = !sl.mirror; renderMediaSlots(); });
+      top.appendChild(mBtn);
+    }
+
+    if (sl.active && sl.kind === 'video' && sl.el) {
+      const ppBtn = document.createElement('button');
+      ppBtn.type = 'button';
+      ppBtn.className = 'slot-btn';
+      ppBtn.textContent = sl.el.paused ? '▸' : '||';
+      ppBtn.title = sl.el.paused ? 'Play clip' : 'Pause clip';
+      ppBtn.addEventListener('click', () => {
+        if (sl.el.paused) sl.el.play().catch(() => {}); else sl.el.pause();
+        renderMediaSlots();
+      });
+      top.appendChild(ppBtn);
+    }
+
+    if (sl.active && !isCam) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'slot-btn';
+      delBtn.textContent = '×';
+      delBtn.title = `Clear slot ${sl.index + 1}`;
+      delBtn.addEventListener('click', () => clearMediaSlot(sl.index));
+      top.appendChild(delBtn);
+    }
+
+    row.appendChild(top);
+
+    if (sl.active) {
+      const bot = document.createElement('div');
+      bot.className = 'slot-bot';
+      const lbl = document.createElement('span');
+      lbl.textContent = 'preset';
+      const sel = document.createElement('select');
+      sel.setAttribute('aria-label', `Preset for slot ${sl.index + 1}`);
+      const optKeep = document.createElement('option');
+      optKeep.value = '';
+      optKeep.textContent = 'keep current';
+      sel.appendChild(optKeep);
+      for (const preset of FVS.presets) {
+        const o = document.createElement('option');
+        o.value = preset.id;
+        o.textContent = preset.label;
+        sel.appendChild(o);
+      }
+      if (FVS.webcamPresets?.length) {
+        const og = document.createElement('optgroup');
+        og.label = 'webcam presets';
+        for (const preset of FVS.webcamPresets) {
+          const o = document.createElement('option');
+          o.value = preset.id;
+          o.textContent = preset.label;
+          og.appendChild(o);
+        }
+        sel.appendChild(og);
+      }
+      sel.value = sl.presetId || '';
+      sel.addEventListener('change', () => {
+        sl.presetId = sel.value;
+        saveSlotPresetRecord(sl.index);
+        if (state.activeSlot === sl.index && sl.presetId) {
+          const pr = findPresetById(sl.presetId);
+          if (pr) applyPreset(pr, { keepTransport: state.playing });
+        }
+      });
+      bot.append(lbl, sel);
+      row.appendChild(bot);
+      if (isCam && FVS.webcamPresets?.length) {
+        const camBar = document.createElement('div');
+        camBar.className = 'btn-row';
+        camBar.id = 'camPresetBar';
+        FVS.webcamPresets.forEach((wp, wi) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'slot-btn';
+          b.textContent = `cam ${wi + 1}`;
+          b.title = `${wp.label} (${camSeqDuration()}s)`;
+          b.classList.toggle('active', state.preset === wp.id);
+          b.addEventListener('click', () => {
+            selectMediaSlot(WEBCAM_SLOT, true);
+            jumpCamPreset(wi, { keepTransport: state.playing });
+            syncUI();
+          });
+          camBar.appendChild(b);
+        });
+        const cd = document.createElement('span');
+        cd.id = 'camCountdown';
+        cd.style.cssText = 'flex:0 0 34px;text-align:right;font-size:10px;color:var(--accent);align-self:center;font-variant-numeric:tabular-nums;';
+        camBar.appendChild(cd);
+        row.appendChild(camBar);
+      }
+    }
+
+    host.appendChild(row);
+  }
+  updateMediaStatus();
+}
+
+function clearMediaSlot(index, opts = {}) {
+  const sl = mediaSlots[index];
+  if (!sl) return;
+  if (sl.stream) { try { sl.stream.getTracks().forEach((t) => t.stop()); } catch {} sl.stream = null; }
+  if ((sl.kind === 'video' || sl.kind === 'webcam') && sl.el) { sl.el.pause(); sl.el.srcObject = null; sl.el.src = ''; }
+  if (sl.url) { URL.revokeObjectURL(sl.url); sl.url = null; }
+  sl.el = null; sl.kind = null; sl.name = ''; sl.aspect = 1.0; sl.presetId = ''; sl.blob = null; sl.type = ''; sl.mirror = false; sl.active = false;
+  gl.bindTexture(gl.TEXTURE_2D, sl.tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+  if (state.prevSlot === index) { state.prevSlot = -1; state.clipFade = 1.0; }
+  const remaining = filledSlots();
+  if (remaining.length < 2) { state.clipLoop = false; state.clipLoopTimer = 0; }
+  if (state.activeSlot === index) {
+    state.activeSlot = remaining.length ? remaining[0].index : 0;
+  }
+  if (!opts.skipPersist) { if (index < FILE_SLOTS) idbDelete('slots', index); saveMediaMeta(); }
+  syncUI();
+}
+
+
+async function toggleWebcam() {
+  const sl = mediaSlots[WEBCAM_SLOT];
+  if (sl.active) {
+    state.camReel = false; state.camReelTimer = 0;
+    clearMediaSlot(WEBCAM_SLOT, { skipPersist: true });
+    saveMediaMeta();
+    document.getElementById('mediaStatus').textContent = 'Webcam stopped.';
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    document.getElementById('mediaStatus').textContent = 'Webcam API unavailable in this browser context.';
+    return;
+  }
+  try {
+    document.getElementById('mediaStatus').textContent = 'Requesting camera access…';
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    const v = document.createElement('video');
+    v.srcObject = stream;
+    v.muted = true;
+    v.playsInline = true;
+    v.autoplay = true;
+    await new Promise((resolve, reject) => {
+      v.onloadedmetadata = () => resolve();
+      v.onerror = () => reject(new Error('Camera stream failed'));
+    });
+    await v.play().catch(() => {});
+    sl.stream = stream;
+    sl.el = v;
+    sl.kind = 'webcam';
+    sl.name = 'live webcam';
+    sl.aspect = v.videoWidth / Math.max(1, v.videoHeight);
+    sl.mirror = true;
+    sl.active = true;
+    state.params.mediaMix = Math.max(0.65, state.params.mediaMix ?? 0.65);
+    selectMediaSlot(WEBCAM_SLOT, true);
+    saveMediaMeta();
+    syncUI();
+  } catch (err) {
+    const msg = err?.name === 'NotAllowedError'
+      ? 'Camera access denied.'
+      : err?.name === 'NotFoundError'
+      ? 'No webcam found.'
+      : `Webcam error: ${err?.message || err}`;
+    document.getElementById('mediaStatus').textContent = msg;
+  }
+}
+
+function clearMedia() {
+  for (let i = 0; i < MAX_MEDIA_SLOTS; i++) clearMediaSlot(i, { skipPersist: true });
+  state.activeSlot = 0;
+  state.prevSlot = -1;
+  state.clipFade = 1.0;
+  state.clipLoop = false;
+  state.clipLoopTimer = 0;
+  state.camReel = false;
+  state.camReelTimer = 0;
+  idbClear('slots');
+  saveMediaMeta();
+  syncUI();
+}
+
+function selectMediaSlot(index, instant = false, opts = {}) {
+  const sl = mediaSlots[index];
+  if (!sl || !sl.active) return;
+  if (state.activeSlot !== index) {
+    if (instant) {
+      state.prevSlot = -1;
+      state.clipFade = 1.0;
+    } else {
+      state.prevSlot = state.activeSlot;
+      state.clipFade = 0.0;
+    }
+    state.activeSlot = index;
+    state.clipLoopTimer = 0;
+    if (!opts.skipPersist) saveMediaMeta();
+  }
+  if (sl.presetId) {
+    const pr = findPresetById(sl.presetId);
+    if (pr) applyPreset(pr, { keepTransport: Boolean(opts.fromLoop || state.playing || state.clipLoop || state.autoMix) });
+  }
+  syncUI();
+}
+
+function advanceClipLoop(dt) {
+  if (state.clipFade < 1.0) {
+    state.clipFade = Math.min(1.0, state.clipFade + dt / CLIP_FADE_SEC);
+    if (state.clipFade >= 1.0) state.prevSlot = -1;
+  }
+  if (!shouldRotateClips()) return;
+  const filled = filledSlots();
+  state.clipLoopTimer += dt;
+  const cycle = Math.max(2.0, state.params.clipLoopSec ?? 5.0);
+  if (state.clipLoopTimer >= cycle) {
+    state.clipLoopTimer = 0;
+    const pos = filled.findIndex((sl) => sl.index === state.activeSlot);
+    const next = filled[(pos + 1) % filled.length];
+    selectMediaSlot(next.index, false, { fromLoop: true });
+    if (!next.presetId && state.autoMix) randomizeLoop();
+    updateReadout();
+  }
+}
+
+function setSlotPreset(index, presetId) {
+  const sl = mediaSlots[index];
+  if (!sl) return;
+  sl.presetId = presetId || '';
+  saveSlotPresetRecord(index);
+  renderMediaSlots();
+}
+
+function loadMediaIntoSlot(file, slotIndex, opts = {}) {
+  return new Promise((resolve) => {
+    const sl = mediaSlots[slotIndex];
+    if (!sl || !file) { resolve(false); return; }
+    const mime = file.type || opts.type || '';
+    const isVideo = mime.startsWith('video/');
+    const isImage = mime.startsWith('image/');
+    if (!isVideo && !isImage) {
+      document.getElementById('mediaStatus').textContent = 'Unsupported file type. Use MP4, WebM, PNG, JPG, or WebP.';
+      resolve(false);
+      return;
+    }
+    clearMediaSlot(slotIndex, { skipPersist: true });
+    const url = URL.createObjectURL(file);
+    const clipName = opts.name || file.name || `clip-${slotIndex + 1}`;
+    const presetId = opts.presetId || '';
+    sl.url = url;
+    sl.name = clipName;
+    sl.blob = file;
+    sl.type = mime;
+    sl.presetId = presetId;
+    const finish = (ok) => {
+      if (!ok) { clearMediaSlot(slotIndex, { skipPersist: Boolean(opts.fromRestore) }); resolve(false); return; }
+      if (!opts.fromRestore) {
+        state.params.mediaMix = Math.max(0.55, state.params.mediaMix ?? 0.65);
+        if (filledSlots().length === 1) state.activeSlot = slotIndex;
+        saveSlotRecord(slotIndex, file, clipName, mime, sl.presetId);
+        saveMediaMeta();
+      }
+      syncUI();
+      resolve(true);
+    };
+    if (isVideo) {
+      const v = document.createElement('video');
+      v.src = url; v.loop = true; v.muted = true; v.playsInline = true; v.crossOrigin = 'anonymous';
+      v.onloadedmetadata = () => {
+        sl.aspect = v.videoWidth / Math.max(1, v.videoHeight);
+        sl.el = v; sl.kind = 'video'; sl.active = true;
+        v.play().catch(() => {});
+        finish(true);
+      };
+      v.onerror = () => { document.getElementById('mediaStatus').textContent = `Could not decode ${clipName}.`; finish(false); };
+    } else {
+      const img = new Image();
+      img.onload = () => {
+        sl.aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+        sl.el = img; sl.kind = 'image'; sl.active = true;
+        finish(true);
+      };
+      img.onerror = () => { document.getElementById('mediaStatus').textContent = `Could not load ${clipName}.`; finish(false); };
+      img.src = url;
+    }
+  });
+}
+
+async function restoreSavedMedia() {
+  const [slotRecords, metaRecords] = await Promise.all([idbGetAll('slots'), idbGetAll('meta')]);
+  const meta = metaRecords.find((r) => r.key === 'state');
+  if (meta) {
+    if (['mix', 'replace', 'key'].includes(meta.mediaMode)) state.mediaMode = meta.mediaMode;
+    if (typeof meta.mediaMix === 'number') state.params.mediaMix = meta.mediaMix;
+    if (typeof meta.clipLoopSec === 'number') state.params.clipLoopSec = meta.clipLoopSec;
+    if (typeof meta.clipLoop === 'boolean') state.clipLoop = meta.clipLoop;
+  }
+  const restoreClipLoop = Boolean(meta?.clipLoop);
+  const valid = slotRecords.filter((r) => r && r.blob && r.index >= 0 && r.index < FILE_SLOTS).sort((a, b) => a.index - b.index);
+  if (!valid.length) return 0;
+  await Promise.all(valid.map((r) => loadMediaIntoSlot(r.blob, r.index, { name: r.name, type: r.type, presetId: r.presetId, fromRestore: true })));
+  const filled = filledSlots();
+  if (filled.length) {
+    if (meta && mediaSlots[meta.activeSlot]?.active) state.activeSlot = meta.activeSlot;
+    else state.activeSlot = filled[0].index;
+    const active = mediaSlots[state.activeSlot];
+    if (active?.presetId) {
+      const pr = FVS.presets.find((x) => x.id === active.presetId);
+      if (pr) applyPreset(pr, { keepTransport: true });
+    }
+    state.clipLoop = filled.length >= 2 && restoreClipLoop;
+    syncUI();
+  }
+  return filled.length;
+}
+
+function loadMediaFiles(files, startSlot = -1) {
+  const valid = files.filter((f) => f && (f.type.startsWith('video/') || f.type.startsWith('image/')));
+  if (!valid.length) {
+    document.getElementById('mediaStatus').textContent = 'Unsupported file type. Use MP4, WebM, PNG, JPG, or WebP.';
+    return;
+  }
+  if (startSlot >= 0 && startSlot < FILE_SLOTS && valid.length === 1) {
+    loadMediaIntoSlot(valid[0], startSlot);
+    return;
+  }
+  // Fill empty slots first; overwrite sequentially if more files than empty slots.
+  const queue = [];
+  for (let i = 0; i < FILE_SLOTS; i++) if (!mediaSlots[i].active) queue.push(i);
+  for (let i = 0; i < FILE_SLOTS; i++) if (!queue.includes(i)) queue.push(i);
+  valid.slice(0, FILE_SLOTS).forEach((file, k) => {
+    const target = startSlot >= 0 && k === 0 ? startSlot : queue[k];
+    loadMediaIntoSlot(file, target);
+  });
+}
+
+function loadImageDataUrl(dataUrl, label = 'data-url', slotIndex = -1) {
+  const idx = slotIndex >= 0 && slotIndex < MAX_MEDIA_SLOTS ? slotIndex : nextFreeSlot();
+  const sl = mediaSlots[idx];
+  return new Promise((resolve, reject) => {
+    clearMediaSlot(idx);
+    const img = new Image();
+    img.onload = () => {
+      sl.aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+      sl.el = img; sl.kind = 'image'; sl.name = label; sl.active = true;
+      state.params.mediaMix = Math.max(0.65, state.params.mediaMix ?? 0.65);
+      if (filledSlots().length === 1) state.activeSlot = idx;
+      syncUI();
+      resolve(idx);
+    };
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+}
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function rand(a, b) { return a + Math.random() * (b - a); }
+
+function randomizeLoop() {
+  const rampNames = Object.keys(state.ramps);
+  state.preset = null;
+  state.ramp = pick(rampNames);
+  state.rampMode = Math.random() < 0.38 ? 'rgb' : 'luma';
+  state.sourceMode = pick(['waves', 'strip', 'both']);
+  state.blendMode = Math.random() < 0.35 ? 'cross' : 'max';
+  state.scanMode = pick(['horizontal', 'vertical', 'grid']);
+  state.slitMode = Math.random() < 0.55 ? pick(['h-scan', 'v-scan', 'slice']) : 'off';
+  state.params.slitMix = Number(rand(0.45, 0.98).toFixed(2));
+  state.params.slitSlices = Math.round(rand(16, 120) / 4) * 4;
+  state.quantize = Math.random() < 0.22;
+
+  const isStrip = state.sourceMode === 'strip';
+  state.params.feedbackDecay = Number((isStrip ? rand(0.978, 0.993) : rand(0.92, 0.978)).toFixed(3));
+  state.params.slopeStrength = Number(rand(0.006, 0.028).toFixed(3));
+  state.params.noiseWarp = Number(rand(0.003, 0.018).toFixed(3));
+  state.params.scatter = Number(rand(0.001, 0.009).toFixed(4));
+  state.params.driftY = Number((isStrip ? rand(-0.01, -0.004) : rand(-0.004, 0.003)).toFixed(4));
+  state.params.feedbackZoom = Number((isStrip ? rand(0.998, 1.005) : rand(0.992, 1.018)).toFixed(3));
+  state.params.feedbackRotate = Number((isStrip ? rand(-0.001, 0.001) : rand(-0.004, 0.004)).toFixed(4));
+  state.params.chromaShift = Number(rand(0.001, 0.007).toFixed(4));
+  state.params.crossMix = Number(rand(0.18, 0.42).toFixed(2));
+  state.params.waveGain = Number(rand(0.58, 0.96).toFixed(2));
+  state.params.streakGain = Number((isStrip ? 0 : rand(0.2, 0.72)).toFixed(2));
+  state.params.noiseGain = Number(rand(0.10, 0.28).toFixed(2));
+  state.params.contrast = Number(rand(1.12, 1.48).toFixed(2));
+  state.params.gamma = Number(rand(0.96, 1.32).toFixed(2));
+  state.params.sharpen = Number(rand(0.25, 0.85).toFixed(2));
+  state.params.border = Math.random() < 0.35 ? Number(rand(0.03, 0.10).toFixed(2)) : 0;
+  state.params.postScanlines = Number((Math.random() < 0.85 ? rand(0.25, 0.72) : 0).toFixed(2));
+  state.params.scanCount = Math.round(rand(44, 180) / 4) * 4;
+  state.params.scanWave = Number(rand(0.0, 0.65).toFixed(2));
+
+  const np = pick(PRESETS);
+  state.ntscrtPreset = np.name;
+  state.ntscrt = cleanParams(np.params);
+
+  buildStopRows(); syncAccent(); syncUI();
+  updateReadout(`shuffle · ${state.ramp}${state.slitMode !== 'off' ? ' · ' + state.slitMode : ''}`);
+}
+
+function applyPreset(preset, opts = {}) {
+  state.preset = preset.id;
+  if (!opts.keepTransport) {
+    state.playing = false;
+    state.playT = 0;
+  }
+  if (preset.sourceMode) state.sourceMode = preset.sourceMode;
+  if (preset.blendMode) state.blendMode = preset.blendMode;
+  if (typeof preset.quantize === 'boolean') state.quantize = preset.quantize;
+  if (preset.scanMode) state.scanMode = preset.scanMode;
+  if (preset.slitMode) state.slitMode = preset.slitMode;
+  if (preset.mediaMode) state.mediaMode = preset.mediaMode;
+  if (preset.ramp && state.ramps[preset.ramp]) state.ramp = preset.ramp;
+  if (preset.rampMode) state.rampMode = preset.rampMode;
+  if (preset.ntscrtPreset) {
+    const found = PRESETS.find((x) => x.name === preset.ntscrtPreset);
+    if (found) {
+      state.ntscrtPreset = found.name;
+      state.ntscrt = cleanParams({ ...found.params, ...(preset.ntscrtOverrides || {}) });
+    }
+  }
+  const skip = new Set(['id', 'label', 'sourceMode', 'blendMode', 'quantize', 'scanMode', 'slitMode', 'mediaMode', 'ramp', 'rampMode', 'ntscrtPreset', 'ntscrtOverrides']);
+  for (const [k, v] of Object.entries(preset)) {
+    if (!skip.has(k)) state.params[k] = v;
+  }
+  buildStopRows(); syncAccent(); syncUI(); updateReadout();
+}
+
+
+const FULL_IDLE_MS = 2200;
+let fullIdleTimer = null;
+let deckHovered = false;
+
+function setUiVisible(visible) {
+  state.uiVisible = visible;
+  document.getElementById('app').classList.toggle('ui-visible', visible);
+}
+
+function scheduleUiHide() {
+  if (fullIdleTimer) clearTimeout(fullIdleTimer);
+  if (!state.immersive || deckHovered) return;
+  fullIdleTimer = setTimeout(() => {
+    if (state.immersive && !deckHovered) setUiVisible(false);
+  }, FULL_IDLE_MS);
+}
+
+function setImmersive(on, opts = {}) {
+  state.immersive = Boolean(on);
+  const app = document.getElementById('app');
+  app.classList.toggle('immersive', state.immersive);
+  const fb = document.getElementById('fullBtn');
+  if (fb) { fb.classList.toggle('active', state.immersive); fb.textContent = state.immersive ? 'exit full' : 'fullscreen'; }
+  if (fullIdleTimer) { clearTimeout(fullIdleTimer); fullIdleTimer = null; }
+  if (state.immersive) {
+    setUiVisible(Boolean(opts.showUi));
+    if (opts.showUi) scheduleUiHide();
+    if (!opts.skipBrowserFs && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  } else {
+    setUiVisible(true);
+    if (!opts.skipBrowserFs && document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+  resize();
+  if (FVS && state.ready) {
+    seek(state.time, state.sourceMode === 'strip' ? 40 : 14);
+  }
+}
+
+function toggleFullscreen() {
+  setImmersive(!state.immersive, { showUi: false });
+}
+
+function togglePlay() { state.playing = !state.playing; if (state.playing) state.clipLoopTimer = 0; syncUI(); updateReadout(); }
+function resetFeedback() { clearFeedbackBuffers(); state.pointers = []; render(); updateReadout('buffers cleared'); }
+function savePng() {
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `crt-feedback-${state.preset || state.ramp}.png`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, 'image/png');
+}
+
+let recording = false;
+function recordWebm() {
+  if (recording || typeof MediaRecorder === 'undefined' || !canvas.captureStream) return;
+  const btn = document.getElementById('recBtn');
+  const stream = canvas.captureStream(30);
+  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+  const chunks = [];
+  const rec = new MediaRecorder(stream, { mimeType: mime });
+  recording = true; btn.classList.add('active'); btn.textContent = 'recording…';
+  rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+  rec.onstop = () => {
+    const blob = new Blob(chunks, { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `crt-feedback-${state.preset || state.ramp}-6s.webm`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    recording = false; btn.classList.remove('active'); btn.textContent = 'record 6s';
+  };
+  rec.start();
+  setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, 6000);
+}
+
+// ---- Pointer ----
+function pointerPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: (e.clientX - rect.left) / Math.max(1, rect.width), y: 1 - (e.clientY - rect.top) / Math.max(1, rect.height) };
+}
+canvas.addEventListener('pointerdown', (e) => {
+  const pos = pointerPos(e);
+  const mode = state.pointerMode;
+  const strength = mode === 'inject' ? FVS.pointer.inject.strength : FVS.pointer.perturb.strength;
+  state.pointers.push({ ...pos, strength, mode, id: e.pointerId });
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  const ptr = state.pointers.find((p) => p.id === e.pointerId);
+  if (ptr) { const pos = pointerPos(e); ptr.x = pos.x; ptr.y = pos.y; }
+});
+canvas.addEventListener('pointercancel', (e) => { state.pointers = state.pointers.filter((p) => p.id !== e.pointerId); });
+
+// ---- Sizing ----
+function resize() {
+  const wrap = document.getElementById('stage-wrap');
+  const isMobile = window.innerWidth <= 780;
+  let cssW, cssH;
+  if (state.immersive) {
+    cssW = Math.max(120, Math.floor(window.innerWidth / 2) * 2);
+    cssH = Math.max(120, Math.floor(window.innerHeight / 2) * 2);
+  } else if (isMobile) {
+    const style = getComputedStyle(wrap);
+    const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const availW = Math.max(120, wrap.clientWidth - padX);
+    const availH = Math.min(availW, Math.max(240, window.innerHeight * 0.62));
+    const sq = Math.floor(Math.min(availW, availH) / 2) * 2;
+    cssW = sq;
+    cssH = sq;
+  } else {
+    const style = getComputedStyle(wrap);
+    const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    cssW = Math.max(120, Math.floor((wrap.clientWidth - padX) / 2) * 2);
+    cssH = Math.max(120, Math.floor((wrap.clientHeight - padY) / 2) * 2);
+  }
+  canvas.style.width = `${cssW}px`;
+  canvas.style.height = `${cssH}px`;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const maxSide = 1920;
+  const rawW = cssW * dpr;
+  const rawH = cssH * dpr;
+  const scale = Math.min(1, maxSide / Math.max(rawW, rawH));
+  const pxW = Math.max(2, Math.round((rawW * scale) / 2) * 2);
+  const pxH = Math.max(2, Math.round((rawH * scale) / 2) * 2);
+  if (canvas.width !== pxW || canvas.height !== pxH) {
+    canvas.width = pxW;
+    canvas.height = pxH;
+  }
+}
+window.addEventListener('resize', resize);
+
+// ---- Loop ----
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - lastT) / 1000));
+  lastT = now;
+  if (!state.reducedMotion || state.playing || state.camReel) {
+    state.time += dt * state.speed;
+    advanceClipLoop(state.playing ? dt * state.speed : dt);
+    advanceCamReel(dt);
+  }
+  if (state.autoMix && !shouldRotateClips() && !state.reducedMotion) {
+    state.autoMixTimer += dt;
+    if (state.autoMixTimer >= 4.0) { state.autoMixTimer = 0; randomizeLoop(); }
+  }
+  if (state.playing) {
+    state.playT = (state.playT + dt * state.speed) % FVS.playThrough.duration;
+    state.params[FVS.playThrough.key] = interpolatePlayThrough(state.playT);
+    const ref = sliderRefs.get(FVS.playThrough.key);
+    if (ref) { const v = state.params[FVS.playThrough.key]; ref.input.value = String(v); ref.val.textContent = ref.format(v); }
+    updateReadout();
+  }
+  for (const ptr of state.pointers) {
+    const decay = ptr.mode === 'inject' ? FVS.pointer.inject.decay : FVS.pointer.perturb.decay;
+    ptr.strength *= Math.exp(-decay * dt);
+  }
+  state.pointers = state.pointers.filter((p) => p.strength > 0.01);
+  render();
+  requestAnimationFrame(loop);
+}
+
+function seek(seconds, warmSteps = 32) {
+  state.playing = false;
+  clearFeedbackBuffers();
+  const dt = 1 / 30;
+  const start = Math.max(0, seconds - warmSteps * dt);
+  for (let i = 0; i <= warmSteps; i++) { state.time = start + i * dt; render(); }
+  updateReadout();
+}
+
+window.__crtFeedback = {
+  state,
+  seek,
+  setPreset(id) { const p = findPresetById(id); if (p) applyPreset(p); },
+  setNtscrtPreset(name) { applyNtscrtPreset(name); },
+  setSourceMode(m) { if (['waves','strip','both'].includes(m)) { state.sourceMode = m; syncUI(); updateReadout(); } },
+  setBlendMode(m) { if (['max','cross'].includes(m)) { state.blendMode = m; syncUI(); updateReadout(); } },
+  setQuantize(b) { state.quantize = Boolean(b); syncUI(); updateReadout(); },
+  setScanMode(m) { if (['horizontal','vertical','grid'].includes(m)) { state.scanMode = m; syncUI(); updateReadout(); } },
+  setScanWave(v) { state.params.scanWave = Math.max(0, Math.min(1, Number(v) || 0)); syncUI(); updateReadout(); },
+  setSlitMode(m) { if (['off','h-scan','v-scan','slice'].includes(m)) { state.slitMode = m; syncUI(); updateReadout(); } },
+  setRamp(name) { if (state.ramps[name]) { state.ramp = name; buildStopRows(); syncAccent(); syncUI(); updateReadout(); } },
+  setRampMode(mode) { if (mode === 'luma' || mode === 'rgb') { state.rampMode = mode; syncUI(); updateReadout(); } },
+  setSplit(v) { state.split = Math.max(0, Math.min(1, Number(v) || 0)); syncUI(); },
+  reset: resetFeedback,
+  randomize: randomizeLoop,
+  loadImageDataUrl,
+  setMediaMode(m) { if (['mix','replace','key'].includes(m)) { state.mediaMode = m; saveMediaMeta(); syncUI(); } },
+  mediaSlots,
+  selectMediaSlot,
+  setSlotPreset,
+  setClipLoop(on) { state.clipLoop = Boolean(on); state.clipLoopTimer = 0; saveMediaMeta(); syncUI(); },
+  advanceClipLoop,
+  clearMediaSlot,
+  clearMedia,
+  toggleWebcam,
+  toggleCamReel,
+  jumpCamPreset,
+  advanceCamReel,
+  setImmersive,
+  setUiVisible,
+  async debugIdb() { return { slots: (await idbGetAll('slots')).map(r => ({ index: r.index, name: r.name, presetId: r.presetId, size: r.blob?.size })), meta: await idbGetAll('meta') }; },
+};
+
+async function init() {
+  try {
+    const res = await fetch(FVS_URL);
+    if (!res.ok) throw new Error(`FVS load failed: ${res.status}`);
+    FVS = await res.json();
+
+    state.speed = FVS.playThrough.speed.default;
+    state.sourceMode = FVS.source.mode || 'waves';
+    state.blendMode = FVS.feedback.blendMode || 'max';
+    state.quantize = Boolean(FVS.post.quantize);
+    state.scanMode = FVS.post.scanMode || 'horizontal';
+    state.slitMode = FVS.post.slitMode || 'off';
+    state.ramp = FVS.palette.defaultRamp;
+    state.rampMode = FVS.palette.defaultMap || 'luma';
+    for (const [name, stops] of Object.entries(FVS.palette.ramps)) {
+      state.ramps[name] = cloneStops(stops);
+    }
+    for (const k of ['feedbackDecay','feedbackZoom','feedbackRotate','driftY','chromaShift','slopeStrength','noiseWarp','scatter','crossMix','waveGain','streakGain','noiseGain','mediaMix','clipLoopSec','contrast','gamma','sharpen','border','postScanlines','scanCount','scanWave','slitMix','slitSlices']) {
+      state.params[k] = defaultParam(k);
+    }
+    applyNtscrtPreset(FVS.ntscrt.defaultPreset);
+
+    resize();
+    buildUI();
+    applyPreset(FVS.presets[0]);
+    await restoreSavedMedia();
+    if (state.reducedMotion) {
+      seek(state.sourceMode === 'strip' ? 6.0 : 3.0, state.sourceMode === 'strip' ? 110 : 28);
+      updateReadout('reduced motion · held');
+    } else {
+      seek(state.sourceMode === 'strip' ? 6.0 : 2.2, state.sourceMode === 'strip' ? 115 : 32);
+    }
+
+    state.ready = true;
+    lastT = performance.now();
+    requestAnimationFrame(loop);
+  } catch (err) {
+    state.error = String(err.message || err);
+    readoutEl.textContent = `Error: ${state.error}`;
+    console.error(err);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
